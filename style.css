@@ -288,6 +288,8 @@ h1 span { color: #4383aa; }
 .document-warranty { margin-top: 14px; padding: 11px 12px; border-left: 3px solid #ee922f; border-radius: 3px; background: #f2f7fa; break-inside: avoid; }
 .document-warranty h4 { margin: 0 0 5px; color: #557892; font-size: 7px; letter-spacing: .1em; }
 .document-warranty p { margin: 0; color: #506d84; font-size: 8px; line-height: 1.5; overflow-wrap: anywhere; }
+.document-warranty .document-warranty-upsell { margin-top: 6px; padding-top: 6px; border-top: 1px solid #d8e6ef; color: #1c6797; font-weight: 650; }
+.document-warranty .document-warranty-upsell[hidden] { display: none; }
 .totals > div { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; color: #617c91; font-size: 9px; }
 .totals strong { color: #234b69; font-size: 9px; font-weight: 650; text-align: right; }
 .totals #preview-labor-row, .totals #preview-discount-row, .totals #preview-tax-row, .totals #preview-warranty-row { display: none; }

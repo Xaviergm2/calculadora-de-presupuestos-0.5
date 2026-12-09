@@ -21,6 +21,8 @@ const companyProfileStorageKey = "refri-plus-company-profile";
 const companyProfileStatus = document.getElementById("company-profile-status");
 const warrantyOptions = document.querySelectorAll('input[name="warranty-plan"]');
 const warrantyStatus = document.getElementById("warranty-status");
+const warrantyExtensionPrice = document.getElementById("warranty-extension-price");
+const warrantyUpsell = document.getElementById("preview-warranty-upsell");
 const warrantyExtensionPercentage = 10;
 const pdfShareButtons = [
   document.getElementById("share-pdf-button"),
@@ -575,14 +577,14 @@ function updatePreview() {
   const taxableAmount = subtotal - discountAmount;
   const taxAmount = taxableAmount * taxRate / 100;
   const totalBeforeWarranty = taxableAmount + taxAmount;
-  const warrantyAmount = warrantyPlan === "12"
-    ? totalBeforeWarranty * warrantyExtensionPercentage / 100
-    : 0;
+  const warrantyExtensionAmount = totalBeforeWarranty * warrantyExtensionPercentage / 100;
+  const warrantyAmount = warrantyPlan === "12" ? warrantyExtensionAmount : 0;
   const quoteTotal = totalBeforeWarranty + warrantyAmount;
+  const quoteTotalWithoutTax = quoteTotal - taxAmount;
   const visibleItems = items.filter((item) => item.description || item.quantity || item.unitPrice);
   if (warrantyPlan === "12") {
     visibleItems.push({
-      description: "Extensión de garantía por 12 meses",
+      description: "Garantía extendida por 1 año",
       quantity: 1,
       unitPrice: warrantyAmount,
       amount: warrantyAmount
@@ -613,9 +615,12 @@ function updatePreview() {
   setText(
     "preview-warranty",
     warrantyPlan === "12"
-      ? `Garantía extendida por 12 meses. Adicional del ${warrantyExtensionPercentage}% del total del presupuesto antes de la extensión: ${formatMoney(warrantyAmount)}.`
+      ? `Garantía extendida por 1 año. Adicional al presupuesto: ${formatMoney(warrantyAmount)}.`
       : "Garantía gratuita por 3 meses, incluida en el presupuesto."
   );
+  warrantyExtensionPrice.textContent = `Adicional al presupuesto: ${formatMoney(warrantyExtensionAmount)}`;
+  warrantyUpsell.textContent = `¿Querés ampliar la cobertura? La garantía extendida por 1 año suma ${formatMoney(warrantyExtensionAmount)} al presupuesto.`;
+  warrantyUpsell.hidden = warrantyPlan !== "3";
   updateWarrantyStatus(warrantyPlan, warrantyAmount);
   setText("preview-subtotal", formatMoney(itemSubtotal));
   setText(
@@ -626,8 +631,13 @@ function updatePreview() {
   document.getElementById("preview-labor-row").style.display = laborAmount > 0 ? "flex" : "none";
   setText("preview-discount", `− ${formatMoney(discountAmount)}`);
   setText("preview-tax", formatMoney(taxAmount));
+  setText(
+    "preview-tax-label",
+    `IVA (${new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 }).format(taxRate)}%)`
+  );
   setText("preview-warranty-fee", formatMoney(warrantyAmount));
   document.getElementById("preview-warranty-row").style.display = warrantyPlan === "12" ? "flex" : "none";
+  setText("preview-total-without-tax", formatMoney(quoteTotalWithoutTax));
   setText("preview-total", formatMoney(quoteTotal));
   document.getElementById("preview-discount-row").style.display = discountRate > 0 ? "flex" : "none";
   document.getElementById("preview-tax-row").style.display = taxRate > 0 ? "flex" : "none";
@@ -635,7 +645,7 @@ function updatePreview() {
 
 function updateWarrantyStatus(warrantyPlan, warrantyAmount) {
   warrantyStatus.textContent = warrantyPlan === "12"
-    ? `Se suman ${formatMoney(warrantyAmount)}: el ${warrantyExtensionPercentage}% del total del presupuesto antes de la extensión.`
+    ? `Se suman ${formatMoney(warrantyAmount)} por la garantía extendida de 1 año.`
     : "La garantía gratuita de 3 meses está incluida.";
   warrantyStatus.dataset.warning = "false";
   warrantyStatus.dataset.error = "false";
@@ -727,12 +737,16 @@ document.getElementById("add-equipment").addEventListener("click", () => {
     document.querySelector(".price-catalog").open = true;
     return;
   }
-  addItemRow(`Equipo de aire acondicionado — ${tier.label.toLowerCase()}`, Number(quantityInput.value), price, {
+  const quantity = Number(quantityInput.value);
+  const equipmentDescription = quantity === 1
+    ? "un equipo"
+    : `${quantity} equipos`;
+  addItemRow(`Instalación de ${equipmentDescription} de aire acondicionado — ${tier.label.toLowerCase()}`, quantity, price, {
     kind: "equipment",
     priceCurrency: "ARS"
   });
   closeChoicePicker(equipmentChoice);
-  setCatalogStatus(`${tier.label}: equipo agregado al presupuesto.`, false);
+  setCatalogStatus(`${tier.label}: instalación agregada al presupuesto.`, false);
 });
 document.getElementById("add-extra").addEventListener("click", () => {
   const quantityInput = document.getElementById("extra-quantity");
@@ -878,7 +892,7 @@ async function shareQuotePdf() {
         margin: [8, 8, 8, 8],
         filename: `${getPdfFilename()}.pdf`,
         image: { type: "jpeg", quality: .98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", logging: false },
+        html2canvas: { scale: 2, scrollX: 0, scrollY: 0, useCORS: true, backgroundColor: "#ffffff", logging: false },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
         pagebreak: { mode: ["css", "legacy"], avoid: [".document-footer", ".document-warranty", ".document-info", ".job-banner"] }
       })
