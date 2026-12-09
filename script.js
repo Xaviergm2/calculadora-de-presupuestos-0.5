@@ -615,11 +615,11 @@ function updatePreview() {
   setText(
     "preview-warranty",
     warrantyPlan === "12"
-      ? `Garantía extendida por 1 año. Adicional al presupuesto: ${formatMoney(warrantyAmount)}.`
+      ? `Garantía extendida por 1 año a partir de la fecha de instalación. Adicional al presupuesto: ${formatMoney(warrantyAmount)}.`
       : "Garantía gratuita por 3 meses, incluida en el presupuesto."
   );
-  warrantyExtensionPrice.textContent = `Adicional al presupuesto: ${formatMoney(warrantyExtensionAmount)}`;
-  warrantyUpsell.textContent = `¿Querés ampliar la cobertura? La garantía extendida por 1 año suma ${formatMoney(warrantyExtensionAmount)} al presupuesto.`;
+  warrantyExtensionPrice.textContent = `Vigencia: 1 año desde la instalación. Adicional: ${formatMoney(warrantyExtensionAmount)}`;
+  warrantyUpsell.textContent = `¿Querés ampliar la cobertura? La garantía extendida por 1 año, a partir de la instalación, suma ${formatMoney(warrantyExtensionAmount)} al presupuesto.`;
   warrantyUpsell.hidden = warrantyPlan !== "3";
   updateWarrantyStatus(warrantyPlan, warrantyAmount);
   setText("preview-subtotal", formatMoney(itemSubtotal));
@@ -645,7 +645,7 @@ function updatePreview() {
 
 function updateWarrantyStatus(warrantyPlan, warrantyAmount) {
   warrantyStatus.textContent = warrantyPlan === "12"
-    ? `Se suman ${formatMoney(warrantyAmount)} por la garantía extendida de 1 año.`
+    ? `Se suman ${formatMoney(warrantyAmount)} por la garantía extendida de 1 año desde la instalación.`
     : "La garantía gratuita de 3 meses está incluida.";
   warrantyStatus.dataset.warning = "false";
   warrantyStatus.dataset.error = "false";
