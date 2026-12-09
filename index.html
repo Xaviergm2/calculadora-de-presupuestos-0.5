@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#071624">
   <title>Presupuestos | Refri-Plus</title>
   <link rel="stylesheet" href="style.css">
+  <script src="assets/html2pdf.bundle.min.js" defer></script>
   <script src="script.js" defer></script>
 </head>
 <body data-theme="dark">
@@ -19,8 +20,8 @@
       <button class="button theme-toggle" id="theme-toggle" type="button" aria-label="Cambiar a modo claro" aria-pressed="true">
         <span id="theme-icon" aria-hidden="true">☼</span><span id="theme-label">Modo claro</span>
       </button>
-      <button class="button button-primary top-print" id="print-button" type="button">
-      <span aria-hidden="true">↓</span> Exportar PDF
+      <button class="button button-primary top-print" id="share-pdf-button" type="button">
+      <span aria-hidden="true">↗</span> Compartir PDF
       </button>
     </div>
   </header>
@@ -278,8 +279,13 @@
           <p class="warranty-status" id="warranty-status" role="status" aria-live="polite" tabindex="-1"></p>
         </section>
 
-        <button class="button button-primary bottom-print" id="print-button-bottom" type="button">Generar presupuesto en PDF <span aria-hidden="true">↗</span></button>
-        <p class="print-hint">Se abrirá la ventana de impresión. Elegí <strong>“Guardar como PDF”</strong> para descargarlo.</p>
+        <button class="button button-primary bottom-print" id="share-pdf-button-bottom" type="button">Crear y compartir PDF <span aria-hidden="true">↗</span></button>
+        <p class="pdf-status" id="pdf-status" role="status" aria-live="polite"></p>
+        <div class="pdf-share-fallback" id="pdf-share-fallback" hidden>
+          <a class="button button-secondary" id="download-pdf-link" download>Descargar PDF</a>
+          <a class="button button-secondary" id="whatsapp-pdf-link" target="_blank" rel="noopener">Abrir WhatsApp</a>
+          <p>Adjuntá el PDF descargado en el chat de WhatsApp.</p>
+        </div>
       </section>
 
       <aside class="preview-panel" aria-label="Vista previa del presupuesto">

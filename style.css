@@ -236,7 +236,16 @@ h1 span { color: #4383aa; }
 
 .bottom-print { width: 100%; min-height: 46px; margin-top: 7px; font-size: 13px; }
 .bottom-print span { margin-left: 6px; }
-.print-hint { margin: 10px 0 0; color: #7e8d91; font-size: 11px; text-align: center; }
+.top-print:disabled, .bottom-print:disabled { opacity: .7; cursor: wait; }
+.pdf-status { margin: 9px 0 0; color: #617f96; font-size: 10px; line-height: 1.5; text-align: center; }
+.pdf-status:empty { display: none; }
+.pdf-status[data-error="true"] { color: #d26d5e; }
+.pdf-share-fallback { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; }
+.pdf-share-fallback[hidden] { display: none; }
+.pdf-share-fallback .button { display: inline-flex; min-height: 38px; align-items: center; padding: 0 13px; font-size: 11px; text-decoration: none; }
+.button-secondary { border: 1px solid #cbdce6; background: #fff; color: #234b69; }
+.button-secondary:hover { background: #edf6fa; }
+.pdf-share-fallback p { flex: 0 0 100%; margin: 0; color: #71899c; font-size: 10px; text-align: center; }
 
 .preview-panel { position: sticky; top: 20px; min-width: 0; }
 .preview-label { display: flex; align-items: center; gap: 8px; margin: 0 0 11px 2px; color: #70858a; font-size: 9px; font-weight: 750; letter-spacing: .12em; }
@@ -385,7 +394,11 @@ body[data-theme="dark"] .item-row .row-total { color: #c2d5da; }
 body[data-theme="dark"] .remove-item { color: #8ca3ad; }
 body[data-theme="dark"] .remove-item:hover { background: #3a2529; color: #ff9a8b; }
 body[data-theme="dark"] .button-add:hover { background: #153543; }
-body[data-theme="dark"] .print-hint { color: #9aafb7; }
+body[data-theme="dark"] .pdf-status { color: #9aafb7; }
+body[data-theme="dark"] .pdf-status[data-error="true"] { color: #ff9a8b; }
+body[data-theme="dark"] .button-secondary { border-color: #2a4554; background: #102535; color: #dcebf0; }
+body[data-theme="dark"] .button-secondary:hover { background: #153747; }
+body[data-theme="dark"] .pdf-share-fallback p { color: #9aafb7; }
 body[data-theme="dark"] .preview-label { color: #a6bbc2; }
 body[data-theme="dark"] .live-dot { background: #2ad3b1; box-shadow: 0 0 0 3px #153b43; }
 

@@ -22,6 +22,14 @@ const companyProfileStatus = document.getElementById("company-profile-status");
 const warrantyOptions = document.querySelectorAll('input[name="warranty-plan"]');
 const warrantyStatus = document.getElementById("warranty-status");
 const warrantyExtensionPercentage = 10;
+const pdfShareButtons = [
+  document.getElementById("share-pdf-button"),
+  document.getElementById("share-pdf-button-bottom")
+];
+const pdfStatus = document.getElementById("pdf-status");
+const pdfShareFallback = document.getElementById("pdf-share-fallback");
+const pdfDownloadLink = document.getElementById("download-pdf-link");
+const whatsappPdfLink = document.getElementById("whatsapp-pdf-link");
 const additionalMaterialStatus = document.getElementById("additional-material-status");
 const pipePricePerMeter = 47190;
 const choiceSearchInputs = new WeakMap();
@@ -84,6 +92,7 @@ const fields = {
   terms: document.getElementById("terms")
 };
 let companyProfile = { name: "Refri-Plus", phone: "", email: "", address: "" };
+let generatedPdfUrl = "";
 
 function setCompanyProfileStatus(message, isError = false) {
   companyProfileStatus.textContent = message;
@@ -831,13 +840,88 @@ document.getElementById("add-pipe").addEventListener("click", () => {
   });
   setExtrasStatus("Cañería adicional agregada al presupuesto.", false);
 });
-function printQuote() {
-  if (!fields.customerName.reportValidity()) return;
-  window.print();
+function getPdfFilename() {
+  const customerName = fields.customerName.value.trim()
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/[. ]+$/g, "");
+  const quoteDate = fields.quoteDate.value
+    ? fields.quoteDate.value.split("-").reverse().join("-")
+    : "sin-fecha";
+  return `${customerName || "Presupuesto"} - ${quoteDate}`;
 }
 
-document.getElementById("print-button").addEventListener("click", printQuote);
-document.getElementById("print-button-bottom").addEventListener("click", printQuote);
+function setPdfStatus(message, isError = false) {
+  pdfStatus.textContent = message;
+  pdfStatus.dataset.error = String(isError);
+}
+
+function showPdfShareFallback(pdfFile) {
+  if (generatedPdfUrl) URL.revokeObjectURL(generatedPdfUrl);
+  generatedPdfUrl = URL.createObjectURL(pdfFile);
+  pdfDownloadLink.href = generatedPdfUrl;
+  pdfDownloadLink.download = pdfFile.name;
+  whatsappPdfLink.href = `https://wa.me/?text=${encodeURIComponent(`Hola, te comparto el presupuesto ${pdfFile.name.replace(/\.pdf$/i, "")}.`)}`;
+  pdfShareFallback.hidden = false;
+}
+
+async function shareQuotePdf() {
+  if (!fields.customerName.reportValidity()) return;
+  pdfShareFallback.hidden = true;
+  pdfShareButtons.forEach((button) => { button.disabled = true; });
+  setPdfStatus("Generando el PDF…");
+
+  let pdfFile;
+  try {
+    const pdfBlob = await html2pdf()
+      .set({
+        margin: [8, 8, 8, 8],
+        filename: `${getPdfFilename()}.pdf`,
+        image: { type: "jpeg", quality: .98 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", logging: false },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        pagebreak: { mode: ["css", "legacy"], avoid: [".document-footer", ".document-warranty", ".document-info", ".job-banner"] }
+      })
+      .from(document.getElementById("quote-document"))
+      .outputPdf("blob");
+    pdfFile = new File([pdfBlob], `${getPdfFilename()}.pdf`, { type: "application/pdf" });
+  } catch (error) {
+    console.error("No se pudo generar el PDF del presupuesto.", error);
+    setPdfStatus("No se pudo generar el PDF. Revisá los datos e intentá nuevamente.", true);
+    pdfShareButtons.forEach((button) => { button.disabled = false; });
+    return;
+  }
+
+  try {
+    const canShareFile = typeof navigator.share === "function"
+      && typeof navigator.canShare === "function"
+      && navigator.canShare({ files: [pdfFile] });
+    if (!canShareFile) {
+      showPdfShareFallback(pdfFile);
+      setPdfStatus("Este navegador no puede compartir archivos directamente. Descargá el PDF y adjuntalo en WhatsApp.");
+      return;
+    }
+
+    await navigator.share({
+      files: [pdfFile],
+      title: getPdfFilename(),
+      text: `Presupuesto para ${fields.customerName.value.trim()}`
+    });
+    setPdfStatus("PDF listo para compartir. Elegí WhatsApp y confirmá el envío.");
+  } catch (error) {
+    showPdfShareFallback(pdfFile);
+    if (error.name === "AbortError") {
+      setPdfStatus("Se canceló el menú de compartir. Podés descargar el PDF o volver a intentarlo.");
+    } else {
+      console.error("No se pudo compartir el PDF; se habilitó la descarga manual.", error);
+      setPdfStatus("No se pudo abrir el menú de compartir. Descargá el PDF y adjuntalo en WhatsApp.");
+    }
+  } finally {
+    pdfShareButtons.forEach((button) => { button.disabled = false; });
+  }
+}
+
+pdfShareButtons.forEach((button) => button.addEventListener("click", shareQuotePdf));
 warrantyOptions.forEach((option) => option.addEventListener("change", () => updatePreview()));
 
 const themeToggle = document.getElementById("theme-toggle");
