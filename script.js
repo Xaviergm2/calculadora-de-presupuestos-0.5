@@ -1,0 +1,862 @@
+const itemRows = document.getElementById("item-rows");
+const previewItems = document.getElementById("preview-items");
+const currencySelect = document.getElementById("currency");
+const equipmentChoice = document.getElementById("equipment-choice");
+const equipmentSearch = document.getElementById("equipment-search");
+const equipmentPriceTable = document.getElementById("equipment-price-table");
+const catalogStatus = document.getElementById("catalog-status");
+const extraChoice = document.getElementById("extra-choice");
+const extraSearch = document.getElementById("extra-search");
+const extrasStatus = document.getElementById("extras-status");
+const otherWorkChoice = document.getElementById("other-work-choice");
+const otherWorkSearch = document.getElementById("other-work-search");
+const otherWorkStatus = document.getElementById("other-work-status");
+const materialChoice = document.getElementById("material-choice");
+const materialSearch = document.getElementById("material-search");
+const materialQuantity = document.getElementById("material-quantity");
+const materialStatus = document.getElementById("material-status");
+const addMaterialButton = document.getElementById("add-material");
+const catalogStorageKey = "refri-plus-equipment-prices";
+const companyProfileStorageKey = "refri-plus-company-profile";
+const companyProfileStatus = document.getElementById("company-profile-status");
+const warrantyOptions = document.querySelectorAll('input[name="warranty-plan"]');
+const warrantyStatus = document.getElementById("warranty-status");
+const warrantyExtensionPercentage = 10;
+const additionalMaterialStatus = document.getElementById("additional-material-status");
+const pipePricePerMeter = 47190;
+const choiceSearchInputs = new WeakMap();
+const choiceOptionCache = new WeakMap();
+const filteringChoiceOptions = new WeakSet();
+const defaultEquipmentPrices = {
+  "3499": 240000,
+  "5499": 270000,
+  "6299": 320000,
+  "7999": 345000,
+  "8999": 450000
+};
+const equipmentTiers = [
+  { id: "3499", label: "Hasta 3.499 frigorías" },
+  { id: "5499", label: "3.500 a 5.499 frigorías" },
+  { id: "6299", label: "5.500 a 6.299 frigorías" },
+  { id: "7999", label: "6.300 a 7.999 frigorías" },
+  { id: "8999", label: "8.000 a 8.999 frigorías" }
+];
+const extraOptions = [
+  { id: "height-work", label: "Trabajo en altura (silleta, andamio o grúa)", price: 198400 },
+  { id: "indoor-unit-valance", label: "Unidad interior en taparrollos", price: 98700 },
+  { id: "thick-wall", label: "Pared de más de 30 cm", price: 16335 },
+  { id: "concrete-drilling", label: "Perforación de pared de hormigón", price: 98700 },
+  { id: "dedicated-electrical-line", label: "Línea eléctrica exclusiva", price: 98700 },
+  { id: "breaker-or-differential", label: "Térmica o disyuntor", price: 98700 },
+  { id: "external-pipe-duct", label: "Canaleta para la cañería exterior", price: 36300 },
+  { id: "additional-refrigerant", label: "Gas adicional por tramo largo", price: 50000 },
+  { id: "old-unit-removal", label: "Retiro del equipo viejo", price: 98700 },
+  { id: "crimped-unit-repair", label: "Reparación de equipo pinzado", price: 148700 },
+  { id: "private-technical-visit", label: "Visita técnica privada", price: 98700 },
+  { id: "out-of-zone-travel", label: "Viático fuera de zona", price: 30000 }
+];
+const otherWorkOptions = [
+  { id: "relocation", label: "Desinstalar y reinstalar (mudanza del equipo)", price: 198400 },
+  { id: "preinstallation", label: "Preinstalación (cañerías, cable y caja embutidos)", price: 190000 },
+  { id: "split-mount-over-preinstallation", label: "Montaje del split sobre preinstalación", price: 190000 },
+  { id: "cleaning-with-removal", label: "Limpieza con desinstalación", price: 198400 },
+  { id: "unit-removal", label: "Desinstalación del equipo", price: 98700 },
+  { id: "cleaning-maintenance", label: "Limpieza y mantenimiento", price: 98700 },
+  { id: "leak-detection-repair-gas", label: "Detección y reparación de fugas, con carga de gas", price: 148700 },
+  { id: "gas-recharge", label: "Carga de gas", price: 59000 },
+  { id: "capacitor-replacement", label: "Cambio de capacitor", price: 98700 },
+  { id: "control-board-replacement", label: "Cambio de plaqueta electrónica", price: 176000 },
+  { id: "technical-visit-diagnosis", label: "Visita técnica y diagnóstico", price: 98700 }
+];
+const materialOptions = [];
+const fields = {
+  customerName: document.getElementById("customer-name"),
+  customerCompany: document.getElementById("customer-company"),
+  customerContact: document.getElementById("customer-contact"),
+  serviceAddress: document.getElementById("service-address"),
+  jobTitle: document.getElementById("job-title"),
+  quoteNumber: document.getElementById("quote-number"),
+  quoteDate: document.getElementById("quote-date"),
+  quoteValidity: document.getElementById("quote-validity"),
+  discount: document.getElementById("discount"),
+  tax: document.getElementById("tax"),
+  notes: document.getElementById("notes"),
+  terms: document.getElementById("terms")
+};
+let companyProfile = { name: "Refri-Plus", phone: "", email: "", address: "" };
+
+function setCompanyProfileStatus(message, isError = false) {
+  companyProfileStatus.textContent = message;
+  companyProfileStatus.dataset.error = String(isError);
+}
+
+function loadCompanyProfile() {
+  let storedProfile;
+  try {
+    storedProfile = localStorage.getItem(companyProfileStorageKey);
+  } catch (error) {
+    if (!(error instanceof DOMException)) throw error;
+    setCompanyProfileStatus("No se pudo acceder a los datos guardados. Revisá el almacenamiento del navegador.", true);
+    return { name: "Refri-Plus", phone: "", email: "", address: "", laborPercentage: 0 };
+  }
+  if (!storedProfile) {
+    setCompanyProfileStatus("Todavía no guardaste los datos de tu empresa. Completalos en Mis datos.");
+    return { name: "Refri-Plus", phone: "", email: "", address: "", laborPercentage: 0 };
+  }
+
+  let savedProfile;
+  try {
+    savedProfile = JSON.parse(storedProfile);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    setCompanyProfileStatus("Los datos guardados no se pudieron leer. Volvé a guardarlos desde Mis datos.", true);
+    return { name: "Refri-Plus", phone: "", email: "", address: "", laborPercentage: 0 };
+  }
+  if (!savedProfile || typeof savedProfile !== "object" || Array.isArray(savedProfile)) {
+    setCompanyProfileStatus("Los datos guardados no son válidos. Volvé a guardarlos desde Mis datos.", true);
+    return { name: "Refri-Plus", phone: "", email: "", address: "", laborPercentage: 0 };
+  }
+
+  const savedLaborPercentage = savedProfile.laborPercentage === undefined
+    ? 0
+    : Number(savedProfile.laborPercentage);
+  const laborPercentageIsValid = Number.isFinite(savedLaborPercentage)
+    && savedLaborPercentage >= 0
+    && savedLaborPercentage <= 100;
+  const profile = {
+    name: typeof savedProfile.name === "string" ? savedProfile.name.trim() : "",
+    phone: typeof savedProfile.phone === "string" ? savedProfile.phone.trim() : "",
+    email: typeof savedProfile.email === "string" ? savedProfile.email.trim() : "",
+    address: typeof savedProfile.address === "string" ? savedProfile.address.trim() : "",
+    laborPercentage: laborPercentageIsValid ? savedLaborPercentage : 0
+  };
+  profile.name = profile.name || "Refri-Plus";
+  setCompanyProfileStatus(
+    laborPercentageIsValid
+      ? "Los datos de tu empresa se completan desde Mis datos."
+      : "El porcentaje de mano de obra guardado no es válido. Corregilo desde Mis datos.",
+    !laborPercentageIsValid
+  );
+  return profile;
+}
+
+function setCatalogStatus(message, isError = false) {
+  catalogStatus.textContent = message;
+  catalogStatus.dataset.error = String(isError);
+}
+
+function setExtrasStatus(message, isError = false) {
+  extrasStatus.textContent = message;
+  extrasStatus.dataset.error = String(isError);
+}
+
+function setOtherWorkStatus(message, isError = false) {
+  otherWorkStatus.textContent = message;
+  otherWorkStatus.dataset.error = String(isError);
+}
+
+function normalizeChoiceText(value) {
+  return value.normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/(\d)\.(?=\d{3}(?:\D|$))/g, "$1")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function updateChoicePickerLabel(select) {
+  const picker = select.closest(".choice-picker");
+  const currentLabel = picker.querySelector(".choice-picker-current");
+  const selectedOption = select.selectedOptions[0];
+  if (selectedOption) currentLabel.textContent = selectedOption.textContent.replace(/\s+—\s+.*$/, "");
+}
+
+function renderChoicePickerOptions(select) {
+  const picker = select.closest(".choice-picker");
+  const optionsContainer = picker.querySelector(".choice-picker-options");
+  optionsContainer.replaceChildren();
+  const options = Array.from(select.options).filter((option) => !option.disabled);
+
+  if (options.length === 0) {
+    const emptyMessage = document.createElement("p");
+    emptyMessage.className = "choice-picker-empty";
+    emptyMessage.textContent = choiceSearchInputs.get(select).value ? "Sin coincidencias." : "No hay opciones disponibles.";
+    optionsContainer.appendChild(emptyMessage);
+    return;
+  }
+
+  options.forEach((option) => {
+    const optionButton = document.createElement("button");
+    optionButton.className = "choice-picker-option";
+    optionButton.type = "button";
+    optionButton.setAttribute("role", "option");
+    optionButton.setAttribute("aria-selected", String(option.value === select.value));
+    optionButton.textContent = option.textContent;
+    optionButton.addEventListener("click", () => {
+      select.value = option.value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    optionsContainer.appendChild(optionButton);
+  });
+}
+
+function filterChoiceOptions(select) {
+  const searchInput = choiceSearchInputs.get(select);
+  const options = choiceOptionCache.get(select) || [];
+  const searchTerms = normalizeChoiceText(searchInput.value).split(" ").filter(Boolean);
+  const currentValue = select.value;
+  const matchingOptions = options.filter((option) =>
+    searchTerms.every((term) => normalizeChoiceText(option.textContent).includes(term))
+  );
+
+  select.replaceChildren();
+  if (matchingOptions.length === 0) {
+    const emptyOption = document.createElement("option");
+    emptyOption.value = "";
+    emptyOption.textContent = "Sin coincidencias";
+    emptyOption.disabled = true;
+    emptyOption.selected = true;
+    select.appendChild(emptyOption);
+  } else {
+    matchingOptions.forEach((option) => select.appendChild(option.cloneNode(true)));
+    const selectedOption = matchingOptions.find((option) => option.value === currentValue && !option.disabled)
+      || matchingOptions.find((option) => !option.disabled)
+      || matchingOptions[0];
+    select.value = selectedOption.value;
+  }
+
+  updateChoicePickerLabel(select);
+  renderChoicePickerOptions(select);
+  if (select.value !== currentValue) {
+    filteringChoiceOptions.add(select);
+    try {
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    } finally {
+      filteringChoiceOptions.delete(select);
+    }
+  }
+}
+
+function setupChoiceSearch(searchInput, select, statusElement) {
+  const picker = select.closest(".choice-picker");
+  const trigger = picker.querySelector(".choice-picker-trigger");
+  const menu = picker.querySelector(".choice-picker-menu");
+  choiceSearchInputs.set(select, searchInput);
+  trigger.addEventListener("click", () => {
+    if (menu.hidden) {
+      menu.hidden = false;
+      trigger.setAttribute("aria-expanded", "true");
+      searchInput.focus();
+    } else {
+      closeChoicePicker(select);
+    }
+  });
+  select.addEventListener("change", () => {
+    updateChoicePickerLabel(select);
+    renderChoicePickerOptions(select);
+    if (filteringChoiceOptions.has(select)) return;
+    menu.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+    searchInput.value = "";
+    filterChoiceOptions(select);
+    trigger.focus();
+  });
+  searchInput.addEventListener("input", () => {
+    filterChoiceOptions(select);
+    if (select.value && statusElement.dataset.error === "true") {
+      statusElement.textContent = "";
+      statusElement.dataset.error = "false";
+    }
+  });
+  picker.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || menu.hidden) return;
+    closeChoicePicker(select);
+    trigger.focus();
+  });
+  document.addEventListener("click", (event) => {
+    if (!menu.hidden && !picker.contains(event.target)) closeChoicePicker(select);
+  });
+  renderChoicePickerOptions(select);
+}
+
+function refreshChoiceOptions(select) {
+  choiceOptionCache.set(select, Array.from(select.options).map((option) => option.cloneNode(true)));
+  filterChoiceOptions(select);
+}
+
+function closeChoicePicker(select) {
+  const picker = select.closest(".choice-picker");
+  const searchInput = choiceSearchInputs.get(select);
+  const menu = picker.querySelector(".choice-picker-menu");
+  const trigger = picker.querySelector(".choice-picker-trigger");
+  menu.hidden = true;
+  trigger.setAttribute("aria-expanded", "false");
+  if (searchInput.value) {
+    searchInput.value = "";
+    filterChoiceOptions(select);
+  }
+}
+
+function renderExtraOptions() {
+  extraChoice.replaceChildren();
+  extraOptions.forEach((extra) => {
+    const option = document.createElement("option");
+    option.value = extra.id;
+    option.textContent = `${extra.label} — ${formatMoney(extra.price, "ARS")}`;
+    extraChoice.appendChild(option);
+  });
+  refreshChoiceOptions(extraChoice);
+  updateExtraPriceHint();
+}
+
+function updateExtraPriceHint() {
+  const extra = extraOptions.find((option) => option.id === extraChoice.value);
+  document.getElementById("extra-price-hint").textContent = extra
+    ? `Precio unitario: ${formatMoney(extra.price, "ARS")}`
+    : "";
+}
+
+function renderOtherWorkOptions() {
+  otherWorkChoice.replaceChildren();
+  otherWorkOptions.forEach((work) => {
+    const option = document.createElement("option");
+    option.value = work.id;
+    option.textContent = `${work.label} — ${formatMoney(work.price, "ARS")}`;
+    otherWorkChoice.appendChild(option);
+  });
+  refreshChoiceOptions(otherWorkChoice);
+  updateOtherWorkPriceHint();
+}
+
+function updateOtherWorkPriceHint() {
+  const work = otherWorkOptions.find((option) => option.id === otherWorkChoice.value);
+  document.getElementById("other-work-price-hint").textContent = work
+    ? `Precio unitario: ${formatMoney(work.price, "ARS")}`
+    : "";
+}
+
+function setMaterialStatus(message, isError = false) {
+  materialStatus.textContent = message;
+  materialStatus.dataset.error = String(isError);
+}
+
+function renderMaterialOptions() {
+  const materialPickerTrigger = materialChoice.closest(".choice-picker").querySelector(".choice-picker-trigger");
+  materialChoice.replaceChildren();
+  if (materialOptions.length === 0) {
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "No hay materiales cargados";
+    placeholder.disabled = true;
+    placeholder.selected = true;
+    materialChoice.appendChild(placeholder);
+    refreshChoiceOptions(materialChoice);
+    materialChoice.disabled = true;
+    materialSearch.disabled = true;
+    materialQuantity.disabled = true;
+    addMaterialButton.disabled = true;
+    materialPickerTrigger.disabled = true;
+    document.getElementById("material-price-hint").textContent = "";
+    setMaterialStatus("El catálogo está vacío por ahora; el selector se habilitará al cargar materiales.");
+    return;
+  }
+
+  materialOptions.forEach((material) => {
+    const option = document.createElement("option");
+    option.value = material.id;
+    option.textContent = `${material.label} — ${formatMoney(material.price, "ARS")}`;
+    materialChoice.appendChild(option);
+  });
+  refreshChoiceOptions(materialChoice);
+  materialChoice.disabled = false;
+  materialSearch.disabled = false;
+  materialQuantity.disabled = false;
+  addMaterialButton.disabled = false;
+  materialPickerTrigger.disabled = false;
+  updateMaterialPriceHint();
+  setMaterialStatus("Seleccioná un material y la cantidad para agregarlo al presupuesto.");
+}
+
+function updateMaterialPriceHint() {
+  const material = materialOptions.find((option) => option.id === materialChoice.value);
+  document.getElementById("material-price-hint").textContent = material
+    ? `Precio unitario: ${formatMoney(material.price, "ARS")}`
+    : "";
+}
+
+function loadEquipmentPrices() {
+  const prices = Object.fromEntries(equipmentTiers.map((tier) => [
+    tier.id,
+    defaultEquipmentPrices[tier.id] ? String(defaultEquipmentPrices[tier.id]) : ""
+  ]));
+  let storedPrices;
+  try {
+    storedPrices = localStorage.getItem(catalogStorageKey);
+  } catch (error) {
+    if (!(error instanceof DOMException)) throw error;
+    setCatalogStatus("El navegador no permite guardar precios en este archivo.", true);
+    return prices;
+  }
+  if (!storedPrices) return prices;
+
+  let savedPrices;
+  try {
+    savedPrices = JSON.parse(storedPrices);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    setCatalogStatus("La tabla guardada no se pudo leer. Ingresá los precios nuevamente.", true);
+    return prices;
+  }
+  if (!savedPrices || typeof savedPrices !== "object" || Array.isArray(savedPrices)) {
+    setCatalogStatus("La tabla guardada no es válida. Ingresá los precios nuevamente.", true);
+    return prices;
+  }
+
+  equipmentTiers.forEach((tier) => {
+    const price = Number(savedPrices[tier.id]);
+    if (Number.isFinite(price) && price > 0) prices[tier.id] = String(price);
+  });
+  return prices;
+}
+
+let equipmentPrices = loadEquipmentPrices();
+
+function renderEquipmentPriceTable() {
+  equipmentPriceTable.replaceChildren();
+  equipmentTiers.forEach((tier) => {
+    const row = document.createElement("div");
+    row.className = "catalog-row";
+    const label = document.createElement("label");
+    label.htmlFor = `equipment-price-${tier.id}`;
+    label.textContent = tier.label;
+    const input = document.createElement("input");
+    input.id = `equipment-price-${tier.id}`;
+    input.type = "number";
+    input.min = "0";
+    input.step = "1";
+    input.inputMode = "decimal";
+    input.placeholder = "Precio en ARS";
+    input.value = equipmentPrices[tier.id];
+    input.dataset.tier = tier.id;
+    input.setAttribute("aria-label", `Precio en ARS: ${tier.label}`);
+    row.append(label, input);
+    equipmentPriceTable.appendChild(row);
+  });
+  updateEquipmentPriceHint();
+}
+
+function updateEquipmentPriceHint() {
+  const price = Number(equipmentPrices[equipmentChoice.value]);
+  const message = price > 0
+    ? `Precio de lista: ${formatMoney(price, "ARS")}`
+    : "Precio del equipo: cargalo en la tabla de precios.";
+  document.getElementById("equipment-price-hint").textContent = message;
+}
+
+function saveEquipmentPrices() {
+  try {
+    localStorage.setItem(catalogStorageKey, JSON.stringify(equipmentPrices));
+    setCatalogStatus("Precios guardados en este navegador.", false);
+  } catch (error) {
+    if (!(error instanceof DOMException)) throw error;
+    setCatalogStatus("No se pudieron guardar los precios. Revisá el almacenamiento del navegador.", true);
+  }
+}
+
+function localDateValue() {
+  const now = new Date();
+  const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+  return localDate.toISOString().slice(0, 10);
+}
+
+function makeQuoteNumber() {
+  const now = new Date();
+  return `P-${now.getFullYear()}-${String(now.getTime()).slice(-6)}`;
+}
+
+function addItemRow(description = "", quantity = "", unitPrice = "", metadata = {}) {
+  const row = document.createElement("div");
+  row.className = "item-row";
+  if (metadata.kind) row.dataset.itemKind = metadata.kind;
+  if (metadata.extraId) row.dataset.extraId = metadata.extraId;
+  if (metadata.optionId) row.dataset.optionId = metadata.optionId;
+  if (metadata.priceCurrency) row.dataset.priceCurrency = metadata.priceCurrency;
+  row.innerHTML = `
+    <input type="text" data-item="description" aria-label="Descripción del concepto" placeholder="Equipo, material o servicio">
+    <input type="number" data-item="quantity" aria-label="Cantidad" min="0" step="any" placeholder="1">
+    <input type="number" data-item="unitPrice" aria-label="Precio unitario" min="0" step="0.01" placeholder="0.00">
+    <span class="row-total">—</span>
+    <button class="remove-item" type="button" aria-label="Quitar concepto" title="Quitar concepto">×</button>`;
+  row.querySelector('[data-item="description"]').value = description;
+  row.querySelector('[data-item="quantity"]').value = quantity;
+  row.querySelector('[data-item="unitPrice"]').value = unitPrice;
+  itemRows.appendChild(row);
+  updatePreview();
+}
+
+function readItems() {
+  return Array.from(itemRows.querySelectorAll(".item-row")).map((row) => {
+    const description = row.querySelector('[data-item="description"]').value.trim();
+    const quantity = Math.max(0, Number(row.querySelector('[data-item="quantity"]').value) || 0);
+    const unitPrice = Math.max(0, Number(row.querySelector('[data-item="unitPrice"]').value) || 0);
+    const amount = quantity * unitPrice;
+    row.querySelector(".row-total").textContent = amount > 0 ? formatMoney(amount) : "—";
+    return { description, quantity, unitPrice, amount };
+  });
+}
+
+function formatMoney(value, currency = currencySelect.value) {
+  return new Intl.NumberFormat("es-AR", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(value);
+}
+
+function setText(id, value, fallback = "") {
+  document.getElementById(id).textContent = value || fallback;
+}
+
+function displayDate(value) {
+  if (!value) return "—";
+  const [year, month, day] = value.split("-").map(Number);
+  return new Intl.DateTimeFormat("es-AR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric"
+  }).format(new Date(year, month - 1, day));
+}
+
+function updatePreview() {
+  const companyName = companyProfile.name;
+  const warrantyPlan = document.querySelector('input[name="warranty-plan"]:checked').value;
+  const laborPercentage = companyProfile.laborPercentage || 0;
+  const customerName = fields.customerName.value.trim() || "Nombre del cliente";
+  const contactDetails = [
+    companyProfile.phone,
+    companyProfile.email,
+    companyProfile.address
+  ].filter(Boolean);
+
+  setText("preview-company-name", companyName);
+  setText("preview-company-details", contactDetails.join(" · "));
+  setText("preview-footer-company", companyName);
+  setText("preview-quote-number", fields.quoteNumber.value.trim(), "Sin número");
+  setText("preview-customer-name", customerName);
+  setText("preview-customer-company", fields.customerCompany.value.trim());
+  setText("preview-customer-contact", fields.customerContact.value.trim());
+  setText("preview-service-address", fields.serviceAddress.value.trim());
+  setText("preview-date", displayDate(fields.quoteDate.value));
+
+  const validity = Number(fields.quoteValidity.value);
+  setText("preview-validity", validity > 0 ? `${validity} ${validity === 1 ? "día" : "días"}` : "—");
+  setText("preview-job-title", fields.jobTitle.value.trim(), "Servicio de refrigeración");
+  setText("preview-notes", fields.notes.value.trim());
+  setText("preview-terms", fields.terms.value.trim());
+  document.getElementById("notes-section").hidden = !fields.notes.value.trim();
+  document.getElementById("terms-section").hidden = !fields.terms.value.trim();
+  const items = readItems();
+  const itemSubtotal = items.reduce((sum, item) => sum + item.amount, 0);
+  const laborAmount = itemSubtotal * laborPercentage / 100;
+  const subtotal = itemSubtotal + laborAmount;
+  const discountRate = Math.min(100, Math.max(0, Number(fields.discount.value) || 0));
+  const taxRate = Math.min(100, Math.max(0, Number(fields.tax.value) || 0));
+  const discountAmount = subtotal * discountRate / 100;
+  const taxableAmount = subtotal - discountAmount;
+  const taxAmount = taxableAmount * taxRate / 100;
+  const totalBeforeWarranty = taxableAmount + taxAmount;
+  const warrantyAmount = warrantyPlan === "12"
+    ? totalBeforeWarranty * warrantyExtensionPercentage / 100
+    : 0;
+  const quoteTotal = totalBeforeWarranty + warrantyAmount;
+  const visibleItems = items.filter((item) => item.description || item.quantity || item.unitPrice);
+  if (warrantyPlan === "12") {
+    visibleItems.push({
+      description: "Extensión de garantía por 12 meses",
+      quantity: 1,
+      unitPrice: warrantyAmount,
+      amount: warrantyAmount
+    });
+  }
+  previewItems.replaceChildren();
+  if (visibleItems.length === 0) {
+    const emptyRow = document.createElement("tr");
+    emptyRow.className = "empty-items";
+    const emptyCell = document.createElement("td");
+    emptyCell.colSpan = 4;
+    emptyCell.textContent = "Agregá los conceptos del trabajo";
+    emptyRow.appendChild(emptyCell);
+    previewItems.appendChild(emptyRow);
+  } else {
+    visibleItems.forEach((item) => {
+      const row = document.createElement("tr");
+      [item.description || "Concepto", item.quantity || "—", formatMoney(item.unitPrice), formatMoney(item.amount)]
+        .forEach((value) => {
+          const cell = document.createElement("td");
+          cell.textContent = String(value);
+          row.appendChild(cell);
+        });
+      previewItems.appendChild(row);
+    });
+  }
+
+  setText(
+    "preview-warranty",
+    warrantyPlan === "12"
+      ? `Garantía extendida por 12 meses. Adicional del ${warrantyExtensionPercentage}% del total del presupuesto antes de la extensión: ${formatMoney(warrantyAmount)}.`
+      : "Garantía gratuita por 3 meses, incluida en el presupuesto."
+  );
+  updateWarrantyStatus(warrantyPlan, warrantyAmount);
+  setText("preview-subtotal", formatMoney(itemSubtotal));
+  setText(
+    "preview-labor-label",
+    `Mano de obra (${new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 }).format(laborPercentage)}%)`
+  );
+  setText("preview-labor", formatMoney(laborAmount));
+  document.getElementById("preview-labor-row").style.display = laborAmount > 0 ? "flex" : "none";
+  setText("preview-discount", `− ${formatMoney(discountAmount)}`);
+  setText("preview-tax", formatMoney(taxAmount));
+  setText("preview-warranty-fee", formatMoney(warrantyAmount));
+  document.getElementById("preview-warranty-row").style.display = warrantyPlan === "12" ? "flex" : "none";
+  setText("preview-total", formatMoney(quoteTotal));
+  document.getElementById("preview-discount-row").style.display = discountRate > 0 ? "flex" : "none";
+  document.getElementById("preview-tax-row").style.display = taxRate > 0 ? "flex" : "none";
+}
+
+function updateWarrantyStatus(warrantyPlan, warrantyAmount) {
+  warrantyStatus.textContent = warrantyPlan === "12"
+    ? `Se suman ${formatMoney(warrantyAmount)}: el ${warrantyExtensionPercentage}% del total del presupuesto antes de la extensión.`
+    : "La garantía gratuita de 3 meses está incluida.";
+  warrantyStatus.dataset.warning = "false";
+  warrantyStatus.dataset.error = "false";
+}
+
+setupChoiceSearch(equipmentSearch, equipmentChoice, catalogStatus);
+setupChoiceSearch(extraSearch, extraChoice, extrasStatus);
+setupChoiceSearch(otherWorkSearch, otherWorkChoice, otherWorkStatus);
+setupChoiceSearch(materialSearch, materialChoice, materialStatus);
+refreshChoiceOptions(equipmentChoice);
+companyProfile = loadCompanyProfile();
+fields.quoteDate.value = localDateValue();
+fields.quoteNumber.value = makeQuoteNumber();
+renderEquipmentPriceTable();
+renderExtraOptions();
+renderOtherWorkOptions();
+renderMaterialOptions();
+addItemRow();
+
+Object.values(fields).forEach((field) => {
+  field.addEventListener("input", updatePreview);
+  field.addEventListener("change", updatePreview);
+});
+currencySelect.addEventListener("change", () => {
+  const hasArsCatalogItems = itemRows.querySelector('[data-price-currency="ARS"]');
+  if (currencySelect.value !== "ARS" && hasArsCatalogItems) {
+    currencySelect.value = "ARS";
+    setCatalogStatus("Los conceptos agregados tienen precios en ARS.", true);
+  }
+  updatePreview();
+});
+itemRows.addEventListener("input", updatePreview);
+itemRows.addEventListener("click", (event) => {
+  const removeButton = event.target.closest(".remove-item");
+  if (!removeButton) return;
+  removeButton.closest(".item-row").remove();
+  if (itemRows.children.length === 0) addItemRow();
+  else updatePreview();
+});
+document.getElementById("add-item").addEventListener("click", () => addItemRow());
+document.getElementById("add-additional-material").addEventListener("click", () => {
+  const descriptionInput = document.getElementById("additional-material-description");
+  const quantityInput = document.getElementById("additional-material-quantity");
+  const unitPriceInput = document.getElementById("additional-material-unit-price");
+  if (!descriptionInput.reportValidity() || !quantityInput.reportValidity() || !unitPriceInput.reportValidity()) return;
+
+  const description = descriptionInput.value.trim();
+  const quantity = Number(quantityInput.value);
+  const unitPrice = Number(unitPriceInput.value);
+  if (!description || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(unitPrice) || unitPrice <= 0) {
+    additionalMaterialStatus.textContent = "Completá una descripción, cantidad y precio válidos.";
+    additionalMaterialStatus.dataset.error = "true";
+    return;
+  }
+
+  addItemRow(`Adicionales — ${description}`, quantity, unitPrice, { kind: "additional-material" });
+  descriptionInput.value = "";
+  quantityInput.value = "1";
+  unitPriceInput.value = "";
+  additionalMaterialStatus.textContent = "Adicional agregado; se incluye en el cálculo de mano de obra.";
+  additionalMaterialStatus.dataset.error = "false";
+});
+equipmentPriceTable.addEventListener("input", (event) => {
+  const input = event.target.closest("[data-tier]");
+  if (!input) return;
+  equipmentPrices[input.dataset.tier] = input.value;
+  saveEquipmentPrices();
+  updateEquipmentPriceHint();
+});
+equipmentChoice.addEventListener("change", updateEquipmentPriceHint);
+extraChoice.addEventListener("change", updateExtraPriceHint);
+otherWorkChoice.addEventListener("change", updateOtherWorkPriceHint);
+materialChoice.addEventListener("change", updateMaterialPriceHint);
+document.getElementById("add-equipment").addEventListener("click", () => {
+  const quantityInput = document.getElementById("equipment-quantity");
+  if (!quantityInput.reportValidity()) return;
+  if (currencySelect.value !== "ARS") {
+    setCatalogStatus("La tabla de equipos está en ARS. Cambiá la moneda del presupuesto a ARS para agregarlo.", true);
+    return;
+  }
+  const tier = equipmentTiers.find((option) => option.id === equipmentChoice.value);
+  if (!tier) {
+    setCatalogStatus("No hay equipos que coincidan con la búsqueda.", true);
+    return;
+  }
+  const price = Number(equipmentPrices[equipmentChoice.value]);
+  if (!Number.isFinite(price) || price <= 0) {
+    setCatalogStatus("Ingresá y guardá un precio válido para esta capacidad antes de agregarla.", true);
+    document.querySelector(".price-catalog").open = true;
+    return;
+  }
+  addItemRow(`Equipo de aire acondicionado — ${tier.label.toLowerCase()}`, Number(quantityInput.value), price, {
+    kind: "equipment",
+    priceCurrency: "ARS"
+  });
+  closeChoicePicker(equipmentChoice);
+  setCatalogStatus(`${tier.label}: equipo agregado al presupuesto.`, false);
+});
+document.getElementById("add-extra").addEventListener("click", () => {
+  const quantityInput = document.getElementById("extra-quantity");
+  if (!quantityInput.reportValidity()) return;
+  if (currencySelect.value !== "ARS") {
+    setExtrasStatus("Los precios de los extras están en ARS. Cambiá la moneda del presupuesto a ARS para agregarlos.", true);
+    return;
+  }
+  const extra = extraOptions.find((option) => option.id === extraChoice.value);
+  if (!extra) {
+    setExtrasStatus("No hay extras que coincidan con la búsqueda.", true);
+    return;
+  }
+  const existingExtra = Array.from(itemRows.querySelectorAll('[data-item-kind="extra"]'))
+    .find((row) => row.dataset.extraId === extra.id);
+  if (existingExtra) {
+    existingExtra.querySelector('[data-item="quantity"]').value = quantityInput.value;
+    existingExtra.querySelector('[data-item="unitPrice"]').value = String(extra.price);
+    updatePreview();
+  } else {
+    addItemRow(extra.label, Number(quantityInput.value), extra.price, {
+      kind: "extra",
+      extraId: extra.id,
+      priceCurrency: "ARS"
+    });
+  }
+  closeChoicePicker(extraChoice);
+  setExtrasStatus(`${extra.label}: agregado al presupuesto.`, false);
+});
+document.getElementById("add-other-work").addEventListener("click", () => {
+  const quantityInput = document.getElementById("other-work-quantity");
+  if (!quantityInput.reportValidity()) return;
+  if (currencySelect.value !== "ARS") {
+    setOtherWorkStatus("Los precios de otros trabajos están en ARS. Cambiá la moneda del presupuesto a ARS para agregarlos.", true);
+    return;
+  }
+  const work = otherWorkOptions.find((option) => option.id === otherWorkChoice.value);
+  if (!work) {
+    setOtherWorkStatus("No hay trabajos que coincidan con la búsqueda.", true);
+    return;
+  }
+  const existingWork = Array.from(itemRows.querySelectorAll('[data-item-kind="other-work"]'))
+    .find((row) => row.dataset.optionId === work.id);
+  if (existingWork) {
+    existingWork.querySelector('[data-item="quantity"]').value = quantityInput.value;
+    existingWork.querySelector('[data-item="unitPrice"]').value = String(work.price);
+    updatePreview();
+  } else {
+    addItemRow(work.label, Number(quantityInput.value), work.price, {
+      kind: "other-work",
+      optionId: work.id,
+      priceCurrency: "ARS"
+    });
+  }
+  closeChoicePicker(otherWorkChoice);
+  setOtherWorkStatus(`${work.label}: agregado al presupuesto.`, false);
+});
+addMaterialButton.addEventListener("click", () => {
+  if (!materialQuantity.reportValidity()) return;
+  if (currencySelect.value !== "ARS") {
+    setMaterialStatus("Los precios de los materiales están en ARS. Cambiá la moneda del presupuesto a ARS para agregarlos.", true);
+    return;
+  }
+  const material = materialOptions.find((option) => option.id === materialChoice.value);
+  if (!material) {
+    setMaterialStatus("No hay materiales que coincidan con la búsqueda.", true);
+    return;
+  }
+  const existingMaterial = Array.from(itemRows.querySelectorAll('[data-item-kind="material"]'))
+    .find((row) => row.dataset.optionId === material.id);
+  if (existingMaterial) {
+    existingMaterial.querySelector('[data-item="quantity"]').value = materialQuantity.value;
+    existingMaterial.querySelector('[data-item="unitPrice"]').value = String(material.price);
+    updatePreview();
+  } else {
+    addItemRow(material.label, Number(materialQuantity.value), material.price, {
+      kind: "material",
+      optionId: material.id,
+      priceCurrency: "ARS"
+    });
+  }
+  closeChoicePicker(materialChoice);
+  setMaterialStatus(`${material.label}: agregado al presupuesto.`, false);
+});
+document.getElementById("add-pipe").addEventListener("click", () => {
+  if (currencySelect.value !== "ARS") {
+    setExtrasStatus("La cañería tiene precio en ARS. Cambiá la moneda del presupuesto a ARS para agregarla.", true);
+    return;
+  }
+  const meters = Number(document.getElementById("extra-pipe-meters").value);
+  if (!Number.isFinite(meters) || meters <= 0) {
+    document.getElementById("extra-pipe-meters").reportValidity();
+    return;
+  }
+  const existingPipe = itemRows.querySelector('[data-item-kind="pipe"]');
+  if (existingPipe) {
+    existingPipe.querySelector('[data-item="quantity"]').value = String(meters);
+    updatePreview();
+    setExtrasStatus("Se actualizó la cantidad de cañería adicional.", false);
+    return;
+  }
+  addItemRow("Cañería adicional (3 m incluidos en instalación)", meters, pipePricePerMeter, {
+    kind: "pipe",
+    priceCurrency: "ARS"
+  });
+  setExtrasStatus("Cañería adicional agregada al presupuesto.", false);
+});
+function printQuote() {
+  if (!fields.customerName.reportValidity()) return;
+  window.print();
+}
+
+document.getElementById("print-button").addEventListener("click", printQuote);
+document.getElementById("print-button-bottom").addEventListener("click", printQuote);
+warrantyOptions.forEach((option) => option.addEventListener("change", () => updatePreview()));
+
+const themeToggle = document.getElementById("theme-toggle");
+themeToggle.addEventListener("click", () => {
+  const isDark = document.body.dataset.theme === "dark";
+  document.body.dataset.theme = isDark ? "light" : "dark";
+  themeToggle.setAttribute("aria-pressed", String(!isDark));
+  themeToggle.setAttribute("aria-label", `Cambiar a modo ${isDark ? "oscuro" : "claro"}`);
+  document.getElementById("theme-label").textContent = isDark ? "Modo oscuro" : "Modo claro";
+  document.getElementById("theme-icon").textContent = isDark ? "☾" : "☼";
+  document.querySelector('meta[name="theme-color"]').content = isDark ? "#edf4f9" : "#071624";
+});
+
+  window.addEventListener("pageshow", () => {
+    companyProfile = loadCompanyProfile();
+    updatePreview();
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key !== companyProfileStorageKey) return;
+    companyProfile = loadCompanyProfile();
+    updatePreview();
+  });

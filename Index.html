@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071624">
+  <title>Presupuestos | Refri-Plus</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body data-theme="dark">
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Refri-Plus, inicio">
+      <span class="brand-mark"><img class="brand-logo" src="assets/refri-plus-emblem.png" alt=""></span>
+      <span><strong>REFRI-PLUS</strong><small>Soluciones en refrigeración</small></span>
+    </a>
+    <div class="top-actions">
+      <a class="button profile-link" href="mis-datos.html">Mis datos</a>
+      <button class="button theme-toggle" id="theme-toggle" type="button" aria-label="Cambiar a modo claro" aria-pressed="true">
+        <span id="theme-icon" aria-hidden="true">☼</span><span id="theme-label">Modo claro</span>
+      </button>
+      <button class="button button-primary top-print" id="print-button" type="button">
+      <span aria-hidden="true">↓</span> Exportar PDF
+      </button>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">HERRAMIENTA DE PRESUPUESTOS</p>
+        <h1>Un presupuesto claro.<br><span>Un cliente tranquilo.</span></h1>
+        <p class="intro-copy">Completá los datos del trabajo y prepará una propuesta profesional lista para compartir.</p>
+      </div>
+      <div class="intro-badge"><span aria-hidden="true">✦</span> Simple, rápido y profesional</div>
+    </section>
+
+    <div class="workspace">
+      <section class="editor" aria-label="Datos del presupuesto">
+        <div class="section-heading">
+          <div><p class="eyebrow">PASO 1</p><h2>Datos del presupuesto</h2></div>
+          <span class="required-note">Los campos con * son obligatorios</span>
+        </div>
+        <p class="profile-source" id="company-profile-status" role="status" aria-live="polite"></p>
+
+        <div class="form-card">
+          <div class="card-title"><span class="step-icon">01</span><div><h3>Cliente y trabajo</h3><p>¿Para quién es el presupuesto y qué necesita?</p></div></div>
+          <div class="field-grid">
+            <label class="field">Nombre del cliente <span>*</span>
+              <input id="customer-name" type="text" placeholder="Nombre y apellido" required>
+            </label>
+            <label class="field">Empresa / razón social
+              <input id="customer-company" type="text" placeholder="Opcional">
+            </label>
+            <label class="field">Teléfono o correo del cliente
+              <input id="customer-contact" type="text" placeholder="Dato de contacto">
+            </label>
+            <label class="field">Dirección del servicio
+              <input id="service-address" type="text" placeholder="Lugar donde se realizará el trabajo">
+            </label>
+            <label class="field field-wide">Título del trabajo
+              <input id="job-title" type="text" placeholder="Ej. Instalación de equipo split">
+            </label>
+          </div>
+        </div>
+
+        <div class="form-card">
+          <div class="card-title"><span class="step-icon">02</span><div><h3>Detalle y precios</h3><p>Agregá equipos, materiales y mano de obra.</p></div></div>
+          <div class="field-grid quote-meta">
+            <label class="field">N.º de presupuesto
+              <input id="quote-number" type="text">
+            </label>
+            <label class="field">Fecha
+              <input id="quote-date" type="date">
+            </label>
+            <label class="field">Validez (días)
+              <input id="quote-validity" type="number" min="1" value="15">
+            </label>
+            <label class="field">Moneda
+              <select id="currency">
+                <option value="ARS">ARS — Pesos</option>
+                <option value="USD">USD — Dólares</option>
+              </select>
+            </label>
+          </div>
+          <section class="choice-builder" aria-label="Agregar equipos">
+            <div class="choice-heading">
+              <span class="step-icon" aria-hidden="true">❄</span>
+              <div><h4>Equipos de aire acondicionado</h4><p>Elegí la capacidad y cantidad de equipos.</p></div>
+            </div>
+            <div class="choice-controls">
+              <div class="field choice-field">
+                <span id="equipment-choice-label">Equipo por capacidad</span>
+                <div class="choice-picker">
+                  <button class="choice-picker-trigger" type="button" aria-labelledby="equipment-choice-label equipment-choice-current" aria-haspopup="listbox" aria-expanded="false" aria-controls="equipment-choice-options">
+                    <span class="choice-picker-current" id="equipment-choice-current">Hasta 3.499 frigorías</span><span class="choice-picker-chevron" aria-hidden="true">⌄</span>
+                  </button>
+                  <div class="choice-picker-menu" hidden>
+                    <label class="visually-hidden" for="equipment-search">Buscar equipo</label>
+                    <input class="choice-picker-search" id="equipment-search" type="search" placeholder="Buscar equipo..." autocomplete="off">
+                    <div class="choice-picker-options" id="equipment-choice-options" role="listbox" aria-label="Equipos por capacidad"></div>
+                  </div>
+                  <select class="visually-hidden" id="equipment-choice" tabindex="-1" aria-hidden="true">
+                    <option value="3499">Hasta 3.499 frigorías</option>
+                    <option value="5499">3.500 a 5.499 frigorías</option>
+                    <option value="6299">5.500 a 6.299 frigorías</option>
+                    <option value="7999">6.300 a 7.999 frigorías</option>
+                    <option value="8999">8.000 a 8.999 frigorías</option>
+                  </select>
+                </div>
+              </div>
+              <label class="field">Cantidad de equipos
+                <input id="equipment-quantity" type="number" min="1" step="1" value="1" required>
+              </label>
+              <button class="button button-choice" id="add-equipment" type="button">＋ Agregar equipo(s)</button>
+            </div>
+            <p class="choice-price" id="equipment-price-hint">Precio del equipo: cargalo en la tabla de precios.</p>
+            <details class="price-catalog">
+              <summary>Editar tabla de precios de equipos</summary>
+              <p class="catalog-help">Los precios se guardan en este navegador y se aplican al agregar cada equipo.</p>
+              <div class="catalog-table" id="equipment-price-table"></div>
+            </details>
+            <p class="catalog-status" id="catalog-status" role="status" aria-live="polite">Precios de lista cargados. Podés editarlos desde la tabla.</p>
+          </section>
+          <section class="extras-builder" aria-label="Extras">
+            <div class="choice-heading">
+              <span class="step-icon" aria-hidden="true">＋</span>
+              <div><h4>Extras</h4><p>Agregá trabajos y materiales adicionales al presupuesto.</p></div>
+            </div>
+            <div class="choice-controls">
+              <div class="field choice-field">
+                <span id="extra-choice-label">Extra</span>
+                <div class="choice-picker">
+                  <button class="choice-picker-trigger" type="button" aria-labelledby="extra-choice-label extra-choice-current" aria-haspopup="listbox" aria-expanded="false" aria-controls="extra-choice-options">
+                    <span class="choice-picker-current" id="extra-choice-current">Elegí un extra</span><span class="choice-picker-chevron" aria-hidden="true">⌄</span>
+                  </button>
+                  <div class="choice-picker-menu" hidden>
+                    <label class="visually-hidden" for="extra-search">Buscar extra</label>
+                    <input class="choice-picker-search" id="extra-search" type="search" placeholder="Buscar extra..." autocomplete="off">
+                    <div class="choice-picker-options" id="extra-choice-options" role="listbox" aria-label="Extras"></div>
+                  </div>
+                  <select class="visually-hidden" id="extra-choice" tabindex="-1" aria-hidden="true"></select>
+                </div>
+              </div>
+              <label class="field">Cantidad
+                <input id="extra-quantity" type="number" min="1" step="1" value="1" required>
+              </label>
+              <button class="button button-choice" id="add-extra" type="button">＋ Agregar extra</button>
+            </div>
+            <p class="choice-price" id="extra-price-hint"></p>
+            <p class="extras-status" id="extras-status" role="status" aria-live="polite"></p>
+            <div class="pipe-choice">
+              <label class="field">Cañería adicional
+                <span class="pipe-input-wrap">
+                  <input id="extra-pipe-meters" type="number" min="0.5" step="0.5" placeholder="Metros extra" required>
+                  <span>m</span>
+                </span>
+              </label>
+              <div class="pipe-price"><span>PRECIO POR METRO</span><strong>$ 47.190,00</strong></div>
+              <button class="button button-choice" id="add-pipe" type="button">＋ Agregar cañería</button>
+            </div>
+            <p class="pipe-note">La instalación incluye 3 m de cañería. Indicá acá solo los metros adicionales.</p>
+          </section>
+          <section class="other-works-builder" aria-label="Otros trabajos">
+            <div class="choice-heading">
+              <span class="step-icon" aria-hidden="true">＋</span>
+              <div><h4>Otros trabajos</h4><p>Agregá servicios de desinstalación o preinstalación.</p></div>
+            </div>
+            <div class="choice-controls">
+              <div class="field choice-field">
+                <span id="other-work-choice-label">Trabajo</span>
+                <div class="choice-picker">
+                  <button class="choice-picker-trigger" type="button" aria-labelledby="other-work-choice-label other-work-choice-current" aria-haspopup="listbox" aria-expanded="false" aria-controls="other-work-choice-options">
+                    <span class="choice-picker-current" id="other-work-choice-current">Elegí un trabajo</span><span class="choice-picker-chevron" aria-hidden="true">⌄</span>
+                  </button>
+                  <div class="choice-picker-menu" hidden>
+                    <label class="visually-hidden" for="other-work-search">Buscar otro trabajo</label>
+                    <input class="choice-picker-search" id="other-work-search" type="search" placeholder="Buscar trabajo..." autocomplete="off">
+                    <div class="choice-picker-options" id="other-work-choice-options" role="listbox" aria-label="Otros trabajos"></div>
+                  </div>
+                  <select class="visually-hidden" id="other-work-choice" tabindex="-1" aria-hidden="true"></select>
+                </div>
+              </div>
+              <label class="field">Cantidad
+                <input id="other-work-quantity" type="number" min="1" step="1" value="1" required>
+              </label>
+              <button class="button button-choice" id="add-other-work" type="button">＋ Agregar trabajo</button>
+            </div>
+            <p class="choice-price" id="other-work-price-hint"></p>
+            <p class="extras-status" id="other-work-status" role="status" aria-live="polite"></p>
+          </section>
+          <section class="materials-builder" aria-label="Materiales">
+            <div class="choice-heading">
+              <span class="step-icon" aria-hidden="true">M</span>
+              <div><h4>Materiales</h4><p>Seleccioná materiales del catálogo o agregá adicionales.</p></div>
+            </div>
+            <div class="choice-controls">
+              <div class="field choice-field">
+                <span id="material-choice-label">Material</span>
+                <div class="choice-picker">
+                  <button class="choice-picker-trigger" type="button" aria-labelledby="material-choice-label material-choice-current" aria-haspopup="listbox" aria-expanded="false" aria-controls="material-choice-options" disabled>
+                    <span class="choice-picker-current" id="material-choice-current">No hay materiales cargados</span><span class="choice-picker-chevron" aria-hidden="true">⌄</span>
+                  </button>
+                  <div class="choice-picker-menu" hidden>
+                    <label class="visually-hidden" for="material-search">Buscar material</label>
+                    <input class="choice-picker-search" id="material-search" type="search" placeholder="Buscar material..." autocomplete="off" disabled>
+                    <div class="choice-picker-options" id="material-choice-options" role="listbox" aria-label="Materiales"></div>
+                  </div>
+                  <select class="visually-hidden" id="material-choice" tabindex="-1" aria-hidden="true" disabled></select>
+                </div>
+              </div>
+              <label class="field">Cantidad
+                <input id="material-quantity" type="number" min="1" step="1" value="1" required disabled>
+              </label>
+              <button class="button button-choice" id="add-material" type="button" disabled>＋ Agregar material</button>
+            </div>
+            <p class="choice-price" id="material-price-hint"></p>
+            <p class="extras-status" id="material-status" role="status" aria-live="polite">El catálogo está vacío por ahora; el selector se habilitará al cargar materiales.</p>
+            <section class="additional-materials" aria-labelledby="additional-materials-title">
+              <div class="additional-materials-heading">
+                <h5 id="additional-materials-title">Adicionales</h5>
+                <p>Agregá varios materiales con su cantidad y precio. También se les aplicará el porcentaje de mano de obra de Mis datos.</p>
+              </div>
+              <div class="choice-controls">
+                <label class="field">Descripción
+                  <input id="additional-material-description" type="text" placeholder="Ej. Cable o ménsulas" required>
+                </label>
+                <label class="field">Cantidad
+                  <input id="additional-material-quantity" type="number" min="1" step="1" value="1" required>
+                </label>
+                <label class="field">Precio unitario
+                  <input id="additional-material-unit-price" type="number" min="0.01" step="0.01" placeholder="0,00" required>
+                </label>
+                <button class="button button-choice" id="add-additional-material" type="button">＋ Agregar adicional</button>
+              </div>
+              <p class="extras-status" id="additional-material-status" role="status" aria-live="polite"></p>
+            </section>
+          </section>
+          <div class="items-editor-wrap">
+            <div class="item-editor-head"><span>DESCRIPCIÓN</span><span>CANT.</span><span>PRECIO UNIT.</span><span>IMPORTE</span><span></span></div>
+            <div id="item-rows"></div>
+          </div>
+          <button class="button button-add" id="add-item" type="button"><span aria-hidden="true">＋</span> Agregar concepto</button>
+          <div class="field-grid adjustment-grid">
+            <label class="field">Descuento (%) <small>Opcional</small>
+              <input id="discount" type="number" min="0" max="100" step="0.1" value="0">
+            </label>
+            <label class="field">IVA (%) <small>Opcional</small>
+              <input id="tax" type="number" min="0" max="100" step="0.1" value="0">
+            </label>
+          </div>
+          <div class="field-grid">
+            <label class="field field-wide">Notas para el cliente
+              <textarea id="notes" rows="3" placeholder="Detalles del trabajo, equipos incluidos o aclaraciones..."></textarea>
+            </label>
+            <label class="field field-wide">Condiciones de pago
+              <textarea id="terms" rows="2" placeholder="Ej. 50% al confirmar y saldo al finalizar."></textarea>
+            </label>
+          </div>
+        </div>
+
+        <section class="warranty-builder" id="warranty-builder" aria-labelledby="warranty-title">
+          <div class="choice-heading">
+            <span class="step-icon" aria-hidden="true">G</span>
+            <div><h4 id="warranty-title">Garantía</h4><p>La garantía gratuita de 3 meses se incluye por defecto.</p></div>
+          </div>
+          <fieldset class="warranty-options">
+            <legend class="visually-hidden">Elegí la garantía del presupuesto</legend>
+            <label class="warranty-option">
+              <input type="radio" name="warranty-plan" value="3" checked>
+              <span><strong>3 meses — gratuita</strong><small>Incluida en el presupuesto</small></span>
+            </label>
+            <label class="warranty-option">
+              <input type="radio" name="warranty-plan" value="12">
+              <span><strong>12 meses — garantía extendida</strong><small>Adicional del 10% sobre el total del presupuesto</small></span>
+            </label>
+          </fieldset>
+          <p class="warranty-status" id="warranty-status" role="status" aria-live="polite" tabindex="-1"></p>
+        </section>
+
+        <button class="button button-primary bottom-print" id="print-button-bottom" type="button">Generar presupuesto en PDF <span aria-hidden="true">↗</span></button>
+        <p class="print-hint">Se abrirá la ventana de impresión. Elegí <strong>“Guardar como PDF”</strong> para descargarlo.</p>
+      </section>
+
+      <aside class="preview-panel" aria-label="Vista previa del presupuesto">
+        <div class="preview-label"><span class="live-dot"></span> VISTA PREVIA EN VIVO</div>
+        <article class="quote-document" id="quote-document">
+          <div class="document-header">
+            <div class="document-brand">
+              <img class="document-logo" src="assets/refri-plus-emblem.png" alt="">
+              <div><h2 id="preview-company-name">Refri-Plus</h2><p id="preview-company-details"></p></div>
+            </div>
+            <div class="document-type"><span>PRESUPUESTO</span><strong id="preview-quote-number"></strong></div>
+          </div>
+          <div class="document-rule"></div>
+          <div class="document-info">
+            <div class="client-block">
+              <p class="document-label">PREPARADO PARA</p>
+              <h3 id="preview-customer-name">Nombre del cliente</h3>
+              <p id="preview-customer-company"></p>
+              <p id="preview-customer-contact"></p>
+              <p id="preview-service-address"></p>
+            </div>
+            <div class="date-block">
+              <div><span>FECHA</span><strong id="preview-date"></strong></div>
+              <div><span>VÁLIDO POR</span><strong id="preview-validity"></strong></div>
+            </div>
+          </div>
+          <div class="job-banner"><span>TRABAJO</span><strong id="preview-job-title">Servicio de refrigeración</strong></div>
+          <table class="document-table">
+            <thead><tr><th>DESCRIPCIÓN</th><th>CANT.</th><th>PRECIO UNIT.</th><th>IMPORTE</th></tr></thead>
+            <tbody id="preview-items"></tbody>
+          </table>
+          <div class="document-bottom">
+            <div class="document-notes">
+              <section id="notes-section"><h4>NOTAS</h4><p id="preview-notes"></p></section>
+              <section id="terms-section"><h4>CONDICIONES DE PAGO</h4><p id="preview-terms"></p></section>
+            </div>
+            <div class="totals">
+              <div><span>Subtotal</span><strong id="preview-subtotal"></strong></div>
+              <div id="preview-labor-row"><span id="preview-labor-label"></span><strong id="preview-labor"></strong></div>
+              <div id="preview-discount-row"><span>Descuento</span><strong id="preview-discount"></strong></div>
+              <div id="preview-tax-row"><span>IVA</span><strong id="preview-tax"></strong></div>
+              <div id="preview-warranty-row"><span>Garantía extendida (10%)</span><strong id="preview-warranty-fee"></strong></div>
+              <div class="grand-total"><span>TOTAL</span><strong id="preview-total"></strong></div>
+            </div>
+          </div>
+          <section class="document-warranty" aria-label="Garantía">
+            <h4>GARANTÍA</h4>
+            <p id="preview-warranty"></p>
+          </section>
+          <footer class="document-footer"><span>Gracias por confiar en nuestro trabajo.</span><strong id="preview-footer-company">Refri-Plus</strong></footer>
+        </article>
+        <p class="preview-footnote">La vista previa se actualizará mientras completás los datos.</p>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

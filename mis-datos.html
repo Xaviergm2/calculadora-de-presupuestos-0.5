@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b385d">
+  <title>Mis datos | Refri-Plus</title>
+  <link rel="stylesheet" href="mis-datos.css">
+  <script src="mis-datos.js" defer></script>
+</head>
+<body>
+  <header class="profile-topbar">
+    <a class="brand" href="Index.html" aria-label="Volver a presupuestos Refri-Plus">
+      <img src="assets/refri-plus-emblem.png" alt="">
+      <span><strong>REFRI-PLUS</strong><small>Soluciones en refrigeración</small></span>
+    </a>
+    <a class="back-link" href="Index.html"><span aria-hidden="true">←</span> Presupuestos</a>
+  </header>
+
+  <main class="profile-page">
+    <section class="page-intro">
+      <p class="eyebrow">CONFIGURACIÓN DE EMPRESA</p>
+      <h1>Mis datos</h1>
+      <p>Guardá la información de tu negocio una sola vez. Se completará automáticamente en los próximos presupuestos.</p>
+    </section>
+
+    <div class="profile-layout">
+      <section class="profile-card" aria-labelledby="profile-form-title">
+        <div class="card-heading">
+          <span class="heading-icon" aria-hidden="true">✦</span>
+          <div>
+            <h2 id="profile-form-title">Datos de la empresa</h2>
+            <p>Esta información aparecerá en el encabezado del presupuesto.</p>
+          </div>
+        </div>
+
+        <form id="profile-form">
+          <div class="form-grid">
+            <label class="field field-wide" for="company-name">Nombre del negocio <span>*</span>
+              <input id="company-name" name="name" type="text" autocomplete="organization" placeholder="Ej. Refri-Plus" required>
+            </label>
+            <label class="field" for="company-phone">Teléfono
+              <input id="company-phone" name="phone" type="tel" autocomplete="tel" placeholder="Ej. 11 5555-5555">
+            </label>
+            <label class="field" for="company-email">Correo electrónico
+              <input id="company-email" name="email" type="email" autocomplete="email" placeholder="correo@tunegocio.com">
+            </label>
+            <label class="field field-wide" for="company-address">Dirección
+              <input id="company-address" name="address" type="text" autocomplete="street-address" placeholder="Dirección del negocio">
+            </label>
+          </div>
+          <section class="labor-settings" aria-labelledby="labor-title">
+            <div>
+              <h3 id="labor-title">Mano de obra</h3>
+              <p>Este porcentaje se calcula sobre el subtotal de conceptos y se suma al presupuesto.</p>
+            </div>
+            <label class="field" for="labor-percentage">Porcentaje adicional (%)
+              <input id="labor-percentage" name="laborPercentage" type="number" min="0" max="100" step="0.1" value="0" required>
+            </label>
+          </section>
+          <p class="save-status" id="save-status" role="status" aria-live="polite">Los datos se guardan en este navegador.</p>
+          <div class="form-actions">
+            <button class="save-button" type="submit">Guardar mis datos <span aria-hidden="true">✓</span></button>
+            <a class="cancel-link" href="Index.html">Volver al presupuesto</a>
+          </div>
+        </form>
+      </section>
+
+      <aside class="info-card">
+        <span class="info-mark" aria-hidden="true">i</span>
+        <h2>Tu información, lista para usar</h2>
+        <p>El nombre, teléfono, correo y dirección aparecerán en el presupuesto. El porcentaje de mano de obra se sumará automáticamente al subtotal de conceptos.</p>
+        <div class="privacy-note"><span aria-hidden="true">▣</span> Se guarda únicamente en este navegador.</div>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
