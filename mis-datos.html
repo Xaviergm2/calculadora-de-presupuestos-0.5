@@ -8,13 +8,18 @@
   <link rel="stylesheet" href="mis-datos.css">
   <script src="mis-datos.js" defer></script>
 </head>
-<body>
+<body data-theme="dark">
   <header class="profile-topbar">
     <a class="brand" href="Index.html" aria-label="Volver a presupuestos Refri-Plus">
       <img src="assets/refri-plus-emblem.png" alt="">
       <span><strong>REFRI-PLUS</strong><small>Soluciones en refrigeración</small></span>
     </a>
-    <a class="back-link" href="Index.html"><span aria-hidden="true">←</span> Presupuestos</a>
+    <div class="profile-top-actions">
+      <button class="profile-theme-toggle" id="theme-toggle" type="button" aria-label="Cambiar a modo claro" aria-pressed="true">
+        <span id="theme-icon" aria-hidden="true">☼</span><span id="theme-label">Modo claro</span>
+      </button>
+      <a class="back-link" href="Index.html"><span aria-hidden="true">←</span> Presupuestos</a>
+    </div>
   </header>
 
   <main class="profile-page">

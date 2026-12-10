@@ -113,7 +113,10 @@
               <label class="field">Cantidad de equipos
                 <input id="equipment-quantity" type="number" min="1" step="1" value="1" required>
               </label>
-              <button class="button button-choice" id="add-equipment" type="button">＋ Agregar equipo(s)</button>
+              <div class="choice-actions">
+                <button class="button button-choice" id="add-equipment" type="button">＋ Agregar equipo(s)</button>
+                <button class="button button-choice button-choice-remove" id="remove-equipment" type="button">− Eliminar equipo seleccionado</button>
+              </div>
             </div>
             <p class="choice-price" id="equipment-price-hint">Precio del equipo: cargalo en la tabla de precios.</p>
             <details class="price-catalog">
@@ -146,7 +149,10 @@
               <label class="field">Cantidad
                 <input id="extra-quantity" type="number" min="1" step="1" value="1" required>
               </label>
-              <button class="button button-choice" id="add-extra" type="button">＋ Agregar extra</button>
+              <div class="choice-actions">
+                <button class="button button-choice" id="add-extra" type="button">＋ Agregar extra</button>
+                <button class="button button-choice button-choice-remove" id="remove-extra" type="button">− Eliminar extra seleccionado</button>
+              </div>
             </div>
             <p class="choice-price" id="extra-price-hint"></p>
             <p class="extras-status" id="extras-status" role="status" aria-live="polite"></p>
@@ -158,7 +164,10 @@
                 </span>
               </label>
               <div class="pipe-price"><span>PRECIO POR METRO</span><strong>$ 47.190,00</strong></div>
-              <button class="button button-choice" id="add-pipe" type="button">＋ Agregar cañería</button>
+              <div class="choice-actions">
+                <button class="button button-choice" id="add-pipe" type="button">＋ Agregar cañería</button>
+                <button class="button button-choice button-choice-remove" id="remove-pipe" type="button">− Eliminar cañería agregada</button>
+              </div>
             </div>
             <p class="pipe-note">La instalación incluye 3 m de cañería. Indicá acá solo los metros adicionales.</p>
           </section>
@@ -185,7 +194,10 @@
               <label class="field">Cantidad
                 <input id="other-work-quantity" type="number" min="1" step="1" value="1" required>
               </label>
-              <button class="button button-choice" id="add-other-work" type="button">＋ Agregar trabajo</button>
+              <div class="choice-actions">
+                <button class="button button-choice" id="add-other-work" type="button">＋ Agregar trabajo</button>
+                <button class="button button-choice button-choice-remove" id="remove-other-work" type="button">− Eliminar trabajo seleccionado</button>
+              </div>
             </div>
             <p class="choice-price" id="other-work-price-hint"></p>
             <p class="extras-status" id="other-work-status" role="status" aria-live="polite"></p>
@@ -213,7 +225,10 @@
               <label class="field">Cantidad
                 <input id="material-quantity" type="number" min="1" step="1" value="1" required disabled>
               </label>
-              <button class="button button-choice" id="add-material" type="button" disabled>＋ Agregar material</button>
+              <div class="choice-actions">
+                <button class="button button-choice" id="add-material" type="button" disabled>＋ Agregar material</button>
+                <button class="button button-choice button-choice-remove" id="remove-material" type="button" disabled>− Eliminar material seleccionado</button>
+              </div>
             </div>
             <p class="choice-price" id="material-price-hint"></p>
             <p class="extras-status" id="material-status" role="status" aria-live="polite">El catálogo está vacío por ahora; el selector se habilitará al cargar materiales.</p>
@@ -232,7 +247,10 @@
                 <label class="field">Precio unitario
                   <input id="additional-material-unit-price" type="number" min="0.01" step="0.01" placeholder="0,00" required>
                 </label>
-                <button class="button button-choice" id="add-additional-material" type="button">＋ Agregar adicional</button>
+                <div class="choice-actions">
+                  <button class="button button-choice" id="add-additional-material" type="button">＋ Agregar adicional</button>
+                  <button class="button button-choice button-choice-remove" id="remove-additional-material" type="button">− Eliminar último adicional</button>
+                </div>
               </div>
               <p class="extras-status" id="additional-material-status" role="status" aria-live="polite"></p>
             </section>

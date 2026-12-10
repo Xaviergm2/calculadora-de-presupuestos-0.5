@@ -11,6 +11,13 @@ const extrasStatus = document.getElementById("extras-status");
 const otherWorkChoice = document.getElementById("other-work-choice");
 const otherWorkSearch = document.getElementById("other-work-search");
 const otherWorkStatus = document.getElementById("other-work-status");
+const installationNotesStart = "--- DETALLE DEL SERVICIO DE INSTALACIÓN ---";
+const installationNotesBlock = `${installationNotesStart}
+INCLUYE:
+colocación de unidad interior y exterior, hasta 3 metros de cañería de cobre con aislamiento, ménsulas y kit de tornillos, cable de interconexión, manguera de desagüe, prueba de vacío y de funcionamiento.
+
+NO INCLUYE:
+metro extra de cañería, trabajo en altura (silleta, andamio o grúa), unidad interior en taparrollos, pared de más de 30 cm, perforación de pared de hormigón, línea eléctrica exclusiva, térmica o disyuntor, ménsulas reforzadas o soporte especial y canaleta para cañería exterior.`;
 const materialChoice = document.getElementById("material-choice");
 const materialSearch = document.getElementById("material-search");
 const materialQuantity = document.getElementById("material-quantity");
@@ -182,6 +189,12 @@ function updateChoicePickerLabel(select) {
   if (selectedOption) currentLabel.textContent = selectedOption.textContent.replace(/\s+—\s+.*$/, "");
 }
 
+function sortOptionsByPrice(options, getPrice) {
+  return [...options].sort((first, second) =>
+    (Number(getPrice(second)) || 0) - (Number(getPrice(first)) || 0)
+  );
+}
+
 function renderChoicePickerOptions(select) {
   const picker = select.closest(".choice-picker");
   const optionsContainer = picker.querySelector(".choice-picker-options");
@@ -310,7 +323,7 @@ function closeChoicePicker(select) {
 
 function renderExtraOptions() {
   extraChoice.replaceChildren();
-  extraOptions.forEach((extra) => {
+  sortOptionsByPrice(extraOptions, (extra) => extra.price).forEach((extra) => {
     const option = document.createElement("option");
     option.value = extra.id;
     option.textContent = `${extra.label} — ${formatMoney(extra.price, "ARS")}`;
@@ -329,7 +342,7 @@ function updateExtraPriceHint() {
 
 function renderOtherWorkOptions() {
   otherWorkChoice.replaceChildren();
-  otherWorkOptions.forEach((work) => {
+  sortOptionsByPrice(otherWorkOptions, (work) => work.price).forEach((work) => {
     const option = document.createElement("option");
     option.value = work.id;
     option.textContent = `${work.label} — ${formatMoney(work.price, "ARS")}`;
@@ -366,13 +379,14 @@ function renderMaterialOptions() {
     materialSearch.disabled = true;
     materialQuantity.disabled = true;
     addMaterialButton.disabled = true;
+    document.getElementById("remove-material").disabled = true;
     materialPickerTrigger.disabled = true;
     document.getElementById("material-price-hint").textContent = "";
     setMaterialStatus("El catálogo está vacío por ahora; el selector se habilitará al cargar materiales.");
     return;
   }
 
-  materialOptions.forEach((material) => {
+  sortOptionsByPrice(materialOptions, (material) => material.price).forEach((material) => {
     const option = document.createElement("option");
     option.value = material.id;
     option.textContent = `${material.label} — ${formatMoney(material.price, "ARS")}`;
@@ -383,6 +397,7 @@ function renderMaterialOptions() {
   materialSearch.disabled = false;
   materialQuantity.disabled = false;
   addMaterialButton.disabled = false;
+  document.getElementById("remove-material").disabled = false;
   materialPickerTrigger.disabled = false;
   updateMaterialPriceHint();
   setMaterialStatus("Seleccioná un material y la cantidad para agregarlo al presupuesto.");
@@ -431,6 +446,25 @@ function loadEquipmentPrices() {
 }
 
 let equipmentPrices = loadEquipmentPrices();
+
+function sortEquipmentChoiceOptions() {
+  const selectedValue = equipmentChoice.value;
+  const sortedTiers = sortOptionsByPrice(
+    equipmentTiers,
+    (tier) => equipmentPrices[tier.id]
+  );
+  equipmentChoice.replaceChildren();
+  sortedTiers.forEach((tier) => {
+    const option = document.createElement("option");
+    option.value = tier.id;
+    option.textContent = tier.label;
+    equipmentChoice.appendChild(option);
+  });
+  if (sortedTiers.some((tier) => tier.id === selectedValue)) {
+    equipmentChoice.value = selectedValue;
+  }
+  refreshChoiceOptions(equipmentChoice);
+}
 
 function renderEquipmentPriceTable() {
   equipmentPriceTable.replaceChildren();
@@ -503,6 +537,40 @@ function addItemRow(description = "", quantity = "", unitPrice = "", metadata = 
   row.querySelector('[data-item="unitPrice"]').value = unitPrice;
   itemRows.appendChild(row);
   updatePreview();
+}
+
+function syncInstallationNotes() {
+  const hasEquipment = itemRows.querySelector('[data-item-kind="equipment"]');
+  const currentNotes = fields.notes.value;
+  let notesWithoutBlock = currentNotes;
+  if (currentNotes.includes(installationNotesBlock)) {
+    notesWithoutBlock = currentNotes
+      .replace(`\n\n${installationNotesBlock}`, "")
+      .replace(installationNotesBlock, "")
+      .trim();
+  }
+
+  fields.notes.value = hasEquipment
+    ? `${notesWithoutBlock}${notesWithoutBlock ? "\n\n" : ""}${installationNotesBlock}`
+    : notesWithoutBlock;
+  updatePreview();
+}
+
+function removeMatchingItemRow(matchesRow, statusElement, successMessage, missingMessage, syncNotes = false) {
+  const rows = Array.from(itemRows.querySelectorAll(".item-row"));
+  const row = rows.filter(matchesRow).pop();
+  if (!row) {
+    statusElement.textContent = missingMessage;
+    statusElement.dataset.error = "true";
+    return;
+  }
+
+  row.remove();
+  if (itemRows.children.length === 0) addItemRow();
+  if (syncNotes) syncInstallationNotes();
+  else updatePreview();
+  statusElement.textContent = successMessage;
+  statusElement.dataset.error = "false";
 }
 
 function readItems() {
@@ -655,6 +723,7 @@ setupChoiceSearch(equipmentSearch, equipmentChoice, catalogStatus);
 setupChoiceSearch(extraSearch, extraChoice, extrasStatus);
 setupChoiceSearch(otherWorkSearch, otherWorkChoice, otherWorkStatus);
 setupChoiceSearch(materialSearch, materialChoice, materialStatus);
+sortEquipmentChoiceOptions();
 refreshChoiceOptions(equipmentChoice);
 companyProfile = loadCompanyProfile();
 fields.quoteDate.value = localDateValue();
@@ -683,7 +752,7 @@ itemRows.addEventListener("click", (event) => {
   if (!removeButton) return;
   removeButton.closest(".item-row").remove();
   if (itemRows.children.length === 0) addItemRow();
-  else updatePreview();
+  syncInstallationNotes();
 });
 document.getElementById("add-item").addEventListener("click", () => addItemRow());
 document.getElementById("add-additional-material").addEventListener("click", () => {
@@ -714,6 +783,7 @@ equipmentPriceTable.addEventListener("input", (event) => {
   equipmentPrices[input.dataset.tier] = input.value;
   saveEquipmentPrices();
   updateEquipmentPriceHint();
+  sortEquipmentChoiceOptions();
 });
 equipmentChoice.addEventListener("change", updateEquipmentPriceHint);
 extraChoice.addEventListener("change", updateExtraPriceHint);
@@ -743,8 +813,10 @@ document.getElementById("add-equipment").addEventListener("click", () => {
     : `${quantity} equipos`;
   addItemRow(`Instalación de ${equipmentDescription} de aire acondicionado — ${tier.label.toLowerCase()}`, quantity, price, {
     kind: "equipment",
+    optionId: tier.id,
     priceCurrency: "ARS"
   });
+  syncInstallationNotes();
   closeChoicePicker(equipmentChoice);
   setCatalogStatus(`${tier.label}: instalación agregada al presupuesto.`, false);
 });
@@ -853,6 +925,60 @@ document.getElementById("add-pipe").addEventListener("click", () => {
     priceCurrency: "ARS"
   });
   setExtrasStatus("Cañería adicional agregada al presupuesto.", false);
+});
+document.getElementById("remove-equipment").addEventListener("click", () => {
+  const tierId = equipmentChoice.value;
+  const tier = equipmentTiers.find((option) => option.id === tierId);
+  removeMatchingItemRow(
+    (row) => row.dataset.itemKind === "equipment" && row.dataset.optionId === tierId,
+    catalogStatus,
+    `${tier ? tier.label : "Equipo"}: instalación eliminada.`,
+    "No hay una instalación de esa capacidad para eliminar.",
+    true
+  );
+});
+document.getElementById("remove-extra").addEventListener("click", () => {
+  const extra = extraOptions.find((option) => option.id === extraChoice.value);
+  removeMatchingItemRow(
+    (row) => row.dataset.itemKind === "extra" && row.dataset.extraId === extraChoice.value,
+    extrasStatus,
+    `${extra ? extra.label : "Extra"}: eliminado del presupuesto.`,
+    "No hay un extra seleccionado en el presupuesto para eliminar."
+  );
+});
+document.getElementById("remove-other-work").addEventListener("click", () => {
+  const work = otherWorkOptions.find((option) => option.id === otherWorkChoice.value);
+  removeMatchingItemRow(
+    (row) => row.dataset.itemKind === "other-work" && row.dataset.optionId === otherWorkChoice.value,
+    otherWorkStatus,
+    `${work ? work.label : "Trabajo"}: eliminado del presupuesto.`,
+    "No hay un trabajo seleccionado en el presupuesto para eliminar."
+  );
+});
+document.getElementById("remove-material").addEventListener("click", () => {
+  const material = materialOptions.find((option) => option.id === materialChoice.value);
+  removeMatchingItemRow(
+    (row) => row.dataset.itemKind === "material" && row.dataset.optionId === materialChoice.value,
+    materialStatus,
+    `${material ? material.label : "Material"}: eliminado del presupuesto.`,
+    "No hay un material seleccionado en el presupuesto para eliminar."
+  );
+});
+document.getElementById("remove-pipe").addEventListener("click", () => {
+  removeMatchingItemRow(
+    (row) => row.dataset.itemKind === "pipe",
+    extrasStatus,
+    "Cañería adicional eliminada del presupuesto.",
+    "No hay cañería adicional en el presupuesto para eliminar."
+  );
+});
+document.getElementById("remove-additional-material").addEventListener("click", () => {
+  removeMatchingItemRow(
+    (row) => row.dataset.itemKind === "additional-material",
+    additionalMaterialStatus,
+    "Último adicional eliminado del presupuesto.",
+    "No hay adicionales en el presupuesto para eliminar."
+  );
 });
 function getPdfFilename() {
   const customerName = fields.customerName.value.trim()

@@ -76,4 +76,15 @@ profileForm.addEventListener("submit", (event) => {
   setProfileStatus("Datos guardados. Se completarán en tus próximos presupuestos.");
 });
 
+const themeToggle = document.getElementById("theme-toggle");
+themeToggle.addEventListener("click", () => {
+  const isDark = document.body.dataset.theme === "dark";
+  document.body.dataset.theme = isDark ? "light" : "dark";
+  themeToggle.setAttribute("aria-pressed", String(!isDark));
+  themeToggle.setAttribute("aria-label", `Cambiar a modo ${isDark ? "oscuro" : "claro"}`);
+  document.getElementById("theme-label").textContent = isDark ? "Modo oscuro" : "Modo claro";
+  document.getElementById("theme-icon").textContent = isDark ? "☾" : "☼";
+  document.querySelector('meta[name="theme-color"]').content = isDark ? "#edf4f9" : "#071624";
+});
+
 loadProfile();
