@@ -85,7 +85,19 @@ const otherWorkOptions = [
   { id: "control-board-replacement", label: "Cambio de plaqueta electrónica", price: 176000 },
   { id: "technical-visit-diagnosis", label: "Visita técnica y diagnóstico", price: 98700 }
 ];
-const materialOptions = [];
+const materialOptions = [
+  { id: "screws", label: "Tornillos", price: null },
+  { id: "insulating-tape", label: "Cinta aisladora", price: 5000 },
+  { id: "thermal-breaker-box", label: "Caja de térmica", price: 5500 },
+  { id: "differential-breaker-box", label: "Caja de disyuntor", price: 11000 },
+  { id: "weatherproof-box", label: "Cajas estancas", price: 17000 },
+  { id: "small-weatherproof-box", label: "Caja estanca chica", price: 6000 },
+  { id: "recessed-light", label: "Ojo de buey", price: 12000 },
+  { id: "tpr-cable-per-meter", label: "Cable TPR por metro", price: null },
+  { id: "screw-and-wall-plug", label: "Tornillos con tarugo", price: 1000 },
+  { id: "conduit-channel", label: "Caño canal", price: 27000 },
+  { id: "cable-channel", label: "Cable canal", price: 8000 }
+];
 const fields = {
   customerName: document.getElementById("customer-name"),
   customerCompany: document.getElementById("customer-company"),
@@ -389,7 +401,9 @@ function renderMaterialOptions() {
   sortOptionsByPrice(materialOptions, (material) => material.price).forEach((material) => {
     const option = document.createElement("option");
     option.value = material.id;
-    option.textContent = `${material.label} — ${formatMoney(material.price, "ARS")}`;
+    option.textContent = material.price === null
+      ? `${material.label} — Precio pendiente`
+      : `${material.label} — ${formatMoney(material.price, "ARS")}`;
     materialChoice.appendChild(option);
   });
   refreshChoiceOptions(materialChoice);
@@ -400,14 +414,22 @@ function renderMaterialOptions() {
   document.getElementById("remove-material").disabled = false;
   materialPickerTrigger.disabled = false;
   updateMaterialPriceHint();
-  setMaterialStatus("Seleccioná un material y la cantidad para agregarlo al presupuesto.");
+  const pendingPrices = materialOptions.some((material) => material.price === null);
+  setMaterialStatus(
+    pendingPrices
+      ? "Catálogo actualizado. Algunos materiales todavía tienen el precio pendiente."
+      : "Materiales y precios cargados."
+  );
 }
 
 function updateMaterialPriceHint() {
   const material = materialOptions.find((option) => option.id === materialChoice.value);
-  document.getElementById("material-price-hint").textContent = material
-    ? `Precio unitario: ${formatMoney(material.price, "ARS")}`
-    : "";
+  addMaterialButton.disabled = !material;
+  document.getElementById("material-price-hint").textContent = !material
+    ? ""
+    : material.price === null
+      ? "Precio pendiente. Podés completarlo en la tabla del presupuesto."
+      : `Precio unitario: ${formatMoney(material.price, "ARS")}`;
 }
 
 function loadEquipmentPrices() {
@@ -577,10 +599,17 @@ function readItems() {
   return Array.from(itemRows.querySelectorAll(".item-row")).map((row) => {
     const description = row.querySelector('[data-item="description"]').value.trim();
     const quantity = Math.max(0, Number(row.querySelector('[data-item="quantity"]').value) || 0);
-    const unitPrice = Math.max(0, Number(row.querySelector('[data-item="unitPrice"]').value) || 0);
+    const unitPriceInput = row.querySelector('[data-item="unitPrice"]');
+    const pricePending = row.dataset.itemKind === "material"
+      && Boolean(description && quantity > 0 && unitPriceInput.value === "");
+    const unitPrice = Math.max(0, Number(unitPriceInput.value) || 0);
     const amount = quantity * unitPrice;
-    row.querySelector(".row-total").textContent = amount > 0 ? formatMoney(amount) : "—";
-    return { description, quantity, unitPrice, amount };
+    row.querySelector(".row-total").textContent = amount > 0
+      ? formatMoney(amount)
+      : pricePending
+        ? "Pendiente"
+        : "—";
+    return { description, quantity, unitPrice, amount, pricePending, kind: row.dataset.itemKind };
   });
 }
 
@@ -636,9 +665,21 @@ function updatePreview() {
   document.getElementById("notes-section").hidden = !fields.notes.value.trim();
   document.getElementById("terms-section").hidden = !fields.terms.value.trim();
   const items = readItems();
-  const itemSubtotal = items.reduce((sum, item) => sum + item.amount, 0);
-  const laborAmount = itemSubtotal * laborPercentage / 100;
-  const subtotal = itemSubtotal + laborAmount;
+  const visibleItems = items
+    .filter((item) => item.description || item.quantity || item.unitPrice)
+    .map((item) => {
+      if (item.pricePending || (item.kind !== "material" && item.kind !== "additional-material")) {
+        return item;
+      }
+      const laborMultiplier = 1 + laborPercentage / 100;
+      return {
+        ...item,
+        unitPrice: item.unitPrice * laborMultiplier,
+        amount: item.amount * laborMultiplier
+      };
+    });
+  const itemSubtotal = visibleItems.reduce((sum, item) => sum + (item.pricePending ? 0 : item.amount), 0);
+  const subtotal = itemSubtotal;
   const discountRate = Math.min(100, Math.max(0, Number(fields.discount.value) || 0));
   const taxRate = Math.min(100, Math.max(0, Number(fields.tax.value) || 0));
   const discountAmount = subtotal * discountRate / 100;
@@ -649,7 +690,6 @@ function updatePreview() {
   const warrantyAmount = warrantyPlan === "12" ? warrantyExtensionAmount : 0;
   const quoteTotal = totalBeforeWarranty + warrantyAmount;
   const quoteTotalWithoutTax = quoteTotal - taxAmount;
-  const visibleItems = items.filter((item) => item.description || item.quantity || item.unitPrice);
   if (warrantyPlan === "12") {
     visibleItems.push({
       description: "Garantía extendida por 1 año",
@@ -670,7 +710,12 @@ function updatePreview() {
   } else {
     visibleItems.forEach((item) => {
       const row = document.createElement("tr");
-      [item.description || "Concepto", item.quantity || "—", formatMoney(item.unitPrice), formatMoney(item.amount)]
+      [
+        item.description || "Concepto",
+        item.quantity || "—",
+        item.pricePending ? "Pendiente" : formatMoney(item.unitPrice),
+        item.pricePending ? "Pendiente" : formatMoney(item.amount)
+      ]
         .forEach((value) => {
           const cell = document.createElement("td");
           cell.textContent = String(value);
@@ -691,12 +736,6 @@ function updatePreview() {
   warrantyUpsell.hidden = warrantyPlan !== "3";
   updateWarrantyStatus(warrantyPlan, warrantyAmount);
   setText("preview-subtotal", formatMoney(itemSubtotal));
-  setText(
-    "preview-labor-label",
-    `Mano de obra (${new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 }).format(laborPercentage)}%)`
-  );
-  setText("preview-labor", formatMoney(laborAmount));
-  document.getElementById("preview-labor-row").style.display = laborAmount > 0 ? "flex" : "none";
   setText("preview-discount", `− ${formatMoney(discountAmount)}`);
   setText("preview-tax", formatMoney(taxAmount));
   setText(
@@ -774,7 +813,7 @@ document.getElementById("add-additional-material").addEventListener("click", () 
   descriptionInput.value = "";
   quantityInput.value = "1";
   unitPriceInput.value = "";
-  additionalMaterialStatus.textContent = "Adicional agregado; se incluye en el cálculo de mano de obra.";
+  additionalMaterialStatus.textContent = "Adicional agregado al presupuesto.";
   additionalMaterialStatus.dataset.error = "false";
 });
 equipmentPriceTable.addEventListener("input", (event) => {
@@ -891,17 +930,24 @@ addMaterialButton.addEventListener("click", () => {
     .find((row) => row.dataset.optionId === material.id);
   if (existingMaterial) {
     existingMaterial.querySelector('[data-item="quantity"]').value = materialQuantity.value;
-    existingMaterial.querySelector('[data-item="unitPrice"]').value = String(material.price);
+    if (material.price !== null) {
+      existingMaterial.querySelector('[data-item="unitPrice"]').value = String(material.price);
+    }
     updatePreview();
   } else {
-    addItemRow(material.label, Number(materialQuantity.value), material.price, {
+    addItemRow(material.label, Number(materialQuantity.value), material.price === null ? "" : material.price, {
       kind: "material",
       optionId: material.id,
       priceCurrency: "ARS"
     });
   }
   closeChoicePicker(materialChoice);
-  setMaterialStatus(`${material.label}: agregado al presupuesto.`, false);
+  setMaterialStatus(
+    material.price === null
+      ? `${material.label}: agregado. Completá el precio unitario en la tabla antes de generar el PDF.`
+      : `${material.label}: agregado al presupuesto.`,
+    false
+  );
 });
 document.getElementById("add-pipe").addEventListener("click", () => {
   if (currencySelect.value !== "ARS") {
@@ -1007,6 +1053,10 @@ function showPdfShareFallback(pdfFile) {
 
 async function shareQuotePdf() {
   if (!fields.customerName.reportValidity()) return;
+  if (readItems().some((item) => item.pricePending)) {
+    setPdfStatus("Completá los precios unitarios pendientes antes de generar el PDF.", true);
+    return;
+  }
   pdfShareFallback.hidden = true;
   pdfShareButtons.forEach((button) => { button.disabled = true; });
   setPdfStatus("Generando el PDF…");

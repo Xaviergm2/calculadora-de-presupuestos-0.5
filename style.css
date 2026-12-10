@@ -297,7 +297,7 @@ h1 span { color: #4383aa; }
 .document-warranty .document-warranty-upsell[hidden] { display: none; }
 .totals > div { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; color: #617c91; font-size: 9px; }
 .totals strong { color: #234b69; font-size: 9px; font-weight: 650; text-align: right; }
-.totals #preview-labor-row, .totals #preview-discount-row, .totals #preview-tax-row, .totals #preview-warranty-row { display: none; }
+.totals #preview-discount-row, .totals #preview-tax-row, .totals #preview-warranty-row { display: none; }
 .totals .grand-total { margin-top: 6px; padding: 11px 10px; border-radius: 5px; background: linear-gradient(120deg, #176b9f, #0b385d); color: white; }
 .totals .grand-total span { font-size: 8px; font-weight: 750; letter-spacing: .08em; }
 .totals .grand-total strong { color: white; font-size: 12px; }
