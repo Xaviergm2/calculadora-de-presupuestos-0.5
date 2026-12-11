@@ -96,7 +96,9 @@ const materialOptions = [
   { id: "tpr-cable-per-meter", label: "Cable TPR por metro", price: null },
   { id: "screw-and-wall-plug", label: "Tornillos con tarugo", price: 1000 },
   { id: "conduit-channel", label: "Caño canal", price: 27000 },
-  { id: "cable-channel", label: "Cable canal", price: 8000 }
+  { id: "cable-channel", label: "Cable canal", price: 8000 },
+  { id: "universal-board-08", label: "Placa universal 08", price: 35900 },
+  { id: "large-universal-board", label: "Placa universal grande", price: 68000 }
 ];
 const fields = {
   customerName: document.getElementById("customer-name"),
