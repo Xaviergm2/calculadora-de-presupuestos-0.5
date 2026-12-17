@@ -90,6 +90,7 @@ const otherWorkOptions = [
   { id: "leak-detection-repair-gas", label: "Detección y reparación de fugas, con carga de gas", price: 148700 },
   { id: "gas-recharge", label: "Carga de gas", price: 59000 },
   { id: "capacitor-replacement", label: "Cambio de capacitor", price: 98700 },
+  { id: "gasket-replacement", label: "Cambio de burlete", price: 98700 },
   { id: "control-board-replacement", label: "Cambio de plaqueta electrónica", price: 176000 },
   { id: "technical-visit-diagnosis", label: "Visita técnica y diagnóstico", price: 98700 }
 ];
@@ -927,13 +928,17 @@ document.getElementById("add-equipment").addEventListener("click", () => {
     : `${quantity} equipos`;
   const equipmentType = equipmentChoice.selectedOptions[0].textContent;
   const capacityDescription = ` — ${tier.label.toLowerCase()}`;
-  addItemRow(`Instalación de ${equipmentDescription} de ${equipmentType.toLowerCase()}${capacityDescription}`, quantity, price, {
+  const isRefrigerationService = equipmentChoice.value === "heladera" || equipmentChoice.value === "camara-frio";
+  const itemDescription = isRefrigerationService
+    ? `Mantenimiento a ${equipmentDescription} de ${equipmentType.toLowerCase()}${capacityDescription}`
+    : `Instalación de ${equipmentDescription} de ${equipmentType.toLowerCase()}${capacityDescription}`;
+  addItemRow(itemDescription, quantity, price, {
     kind: "equipment",
     optionId: `${equipmentChoice.value}-${isAirConditioner || equipmentChoice.value === "camara-frio" ? tier.id : "base"}`,
     priceCurrency: "ARS"
   });
   syncInstallationNotes();
-  setCatalogStatus(`${equipmentType} — ${tier.label}: instalación agregada al presupuesto.`, false);
+  setCatalogStatus(`${equipmentType} — ${tier.label}: ${isRefrigerationService ? "mantenimiento" : "instalación"} agregado al presupuesto.`, false);
 });
 document.getElementById("add-extra").addEventListener("click", () => {
   const quantityInput = document.getElementById("extra-quantity");
