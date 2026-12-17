@@ -24,7 +24,7 @@ const materialQuantity = document.getElementById("material-quantity");
 const materialStatus = document.getElementById("material-status");
 const addMaterialButton = document.getElementById("add-material");
 const catalogStorageKey = "refri-plus-equipment-prices";
-const quoteCountersStorageKey = "refri-plus-daily-quote-counters";
+const quoteCountersStorageKey = "refri-plus-yearly-quote-counters";
 const companyProfileStorageKey = "refri-plus-company-profile";
 const companyProfileStatus = document.getElementById("company-profile-status");
 const warrantyOptions = document.querySelectorAll('input[name="warranty-plan"]');
@@ -93,6 +93,8 @@ const materialOptions = [
   { id: "digital-room-thermostat-2-stage-aa", label: "Termostato de ambiente digital AA 2 etapas", price: 115000 },
   { id: "runway-programmable-thermostat", label: "Termostato programable de runway", price: 160000 },
   { id: "air-conditioning-filter", label: "Filtro de aire acondicionado", price: 40000 },
+  { id: "commercial-refrigerator-gasket", label: "Burlete de heladera comercial", price: 19900 },
+  { id: "domestic-refrigerator-gasket", label: "Burlete de heladera doméstica", price: 19900 },
   { id: "screws", label: "Tornillos", price: null },
   { id: "insulating-tape", label: "Cinta aisladora", price: 5000 },
   { id: "thermal-breaker-box", label: "Caja de térmica", price: 5500 },
@@ -557,18 +559,18 @@ function getQuoteCounters() {
 }
 
 function makeQuoteNumber(dateValue = localDateValue()) {
-  const [year, month, day] = dateValue.split("-");
-  const compactDate = year && month && day ? `${day}${month}${year}` : localDateValue().split("-").reverse().join("");
+  const [year] = dateValue.split("-");
   const counters = getQuoteCounters();
-  const sequence = (Number(counters[dateValue]) || 0) + 1;
-  return `P-${compactDate}-${String(sequence).padStart(2, "0")}`;
+  const sequence = (Number(counters[year]) || 0) + 1;
+  return `${year}-${String(sequence).padStart(2, "0")}`;
 }
 
 function finalizeCurrentQuote() {
   if (currentQuoteFinalized) return;
   const dateValue = fields.quoteDate.value;
+  const [year] = dateValue.split("-");
   const counters = getQuoteCounters();
-  counters[dateValue] = (Number(counters[dateValue]) || 0) + 1;
+  counters[year] = (Number(counters[year]) || 0) + 1;
   try {
     localStorage.setItem(quoteCountersStorageKey, JSON.stringify(counters));
   } catch (error) {
