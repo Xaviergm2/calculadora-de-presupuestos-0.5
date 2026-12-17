@@ -69,10 +69,11 @@
           <div class="card-title"><span class="step-icon">02</span><div><h3>Detalle y precios</h3><p>Agregá equipos, materiales y mano de obra.</p></div></div>
           <div class="field-grid quote-meta">
             <label class="field">N.º de presupuesto
-              <input id="quote-number" type="text">
+              <input id="quote-number" type="text" readonly aria-describedby="quote-number-help">
+              <small id="quote-number-help">Fecha automática y número diario</small>
             </label>
             <label class="field">Fecha
-              <input id="quote-date" type="date">
+              <input id="quote-date" type="date" readonly>
             </label>
             <label class="field">Validez (días)
               <input id="quote-validity" type="number" min="1" value="15">

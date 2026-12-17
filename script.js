@@ -24,6 +24,7 @@ const materialQuantity = document.getElementById("material-quantity");
 const materialStatus = document.getElementById("material-status");
 const addMaterialButton = document.getElementById("add-material");
 const catalogStorageKey = "refri-plus-equipment-prices";
+const quoteCountersStorageKey = "refri-plus-daily-quote-counters";
 const companyProfileStorageKey = "refri-plus-company-profile";
 const companyProfileStatus = document.getElementById("company-profile-status");
 const warrantyOptions = document.querySelectorAll('input[name="warranty-plan"]');
@@ -122,6 +123,7 @@ const fields = {
 };
 let companyProfile = { name: "Refri-Plus", phone: "", email: "", address: "" };
 let generatedPdfUrl = "";
+let currentQuoteFinalized = false;
 
 function setCompanyProfileStatus(message, isError = false) {
   companyProfileStatus.textContent = message;
@@ -544,9 +546,35 @@ function localDateValue() {
   return localDate.toISOString().slice(0, 10);
 }
 
-function makeQuoteNumber() {
-  const now = new Date();
-  return `P-${now.getFullYear()}-${String(now.getTime()).slice(-6)}`;
+function getQuoteCounters() {
+  try {
+    const counters = JSON.parse(localStorage.getItem(quoteCountersStorageKey) || "{}");
+    return counters && typeof counters === "object" && !Array.isArray(counters) ? counters : {};
+  } catch (error) {
+    if (!(error instanceof SyntaxError) && !(error instanceof DOMException)) throw error;
+    return {};
+  }
+}
+
+function makeQuoteNumber(dateValue = localDateValue()) {
+  const [year, month, day] = dateValue.split("-");
+  const compactDate = year && month && day ? `${day}${month}${year}` : localDateValue().split("-").reverse().join("");
+  const counters = getQuoteCounters();
+  const sequence = (Number(counters[dateValue]) || 0) + 1;
+  return `P-${compactDate}-${String(sequence).padStart(2, "0")}`;
+}
+
+function finalizeCurrentQuote() {
+  if (currentQuoteFinalized) return;
+  const dateValue = fields.quoteDate.value;
+  const counters = getQuoteCounters();
+  counters[dateValue] = (Number(counters[dateValue]) || 0) + 1;
+  try {
+    localStorage.setItem(quoteCountersStorageKey, JSON.stringify(counters));
+  } catch (error) {
+    if (!(error instanceof DOMException)) throw error;
+  }
+  currentQuoteFinalized = true;
 }
 
 function addItemRow(description = "", quantity = "", unitPrice = "", metadata = {}) {
@@ -1083,6 +1111,7 @@ async function shareQuotePdf() {
       .from(document.getElementById("quote-document"))
       .outputPdf("blob");
     pdfFile = new File([pdfBlob], `${getPdfFilename()}.pdf`, { type: "application/pdf" });
+    finalizeCurrentQuote();
   } catch (error) {
     console.error("No se pudo generar el PDF del presupuesto.", error);
     setPdfStatus("No se pudo generar el PDF. Revisá los datos e intentá nuevamente.", true);
