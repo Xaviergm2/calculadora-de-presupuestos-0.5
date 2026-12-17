@@ -86,6 +86,12 @@ const otherWorkOptions = [
   { id: "technical-visit-diagnosis", label: "Visita técnica y diagnóstico", price: 98700 }
 ];
 const materialOptions = [
+  { id: "common-insulator-installation", label: "Colocación de aislante común", price: 20000 },
+  { id: "kingflex-insulator-installation", label: "Colocación de aislante kingflex", price: 80000 },
+  { id: "round-sheathed-cable-per-meter", label: "Cable envainado redondo X metro", price: 5000 },
+  { id: "digital-room-thermostat-2-stage-aa", label: "Termostato de ambiente digital AA 2 etapas", price: 115000 },
+  { id: "runway-programmable-thermostat", label: "Termostato programable de runway", price: 160000 },
+  { id: "air-conditioning-filter", label: "Filtro de aire acondicionado", price: 40000 },
   { id: "screws", label: "Tornillos", price: null },
   { id: "insulating-tape", label: "Cinta aisladora", price: 5000 },
   { id: "thermal-breaker-box", label: "Caja de térmica", price: 5500 },
