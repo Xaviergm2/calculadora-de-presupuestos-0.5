@@ -128,6 +128,7 @@ h1 span { color: #4383aa; }
 .card-title p { margin: 4px 0 0; color: #859398; font-size: 11px; }
 .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 13px; }
 .field { display: flex; min-width: 0; flex-direction: column; gap: 7px; color: #435a61; font-size: 11px; font-weight: 650; }
+.field[hidden] { display: none !important; }
 .field > span { display: inline; }
 .field > span, .field:has(input[required]) > span { color: #d26d5e; }
 .field small { display: inline; margin-left: 4px; color: #9aa7aa; font-size: 10px; font-weight: 450; }

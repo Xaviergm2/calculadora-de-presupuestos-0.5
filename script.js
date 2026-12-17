@@ -41,6 +41,8 @@ const pdfDownloadLink = document.getElementById("download-pdf-link");
 const whatsappPdfLink = document.getElementById("whatsapp-pdf-link");
 const additionalMaterialStatus = document.getElementById("additional-material-status");
 const fixedEquipmentPrice = 97500;
+const fixedColdRoomPrice = 195400;
+const fixedColdRoomHighPrice = 293100;
 const pipePricePerMeter = 47190;
 const choiceSearchInputs = new WeakMap();
 const choiceOptionCache = new WeakMap();
@@ -58,6 +60,11 @@ const equipmentTiers = [
   { id: "6299", label: "5.500 a 6.299 frigorías" },
   { id: "7999", label: "6.300 a 7.999 frigorías" },
   { id: "8999", label: "8.000 a 8.999 frigorías" }
+];
+const coldRoomTiers = [
+  { id: "cold-room-up-to-2hp", label: "Hasta 2 HP" },
+  { id: "cold-room-25-under-4hp", label: "Entre 2.5 y menos de 4 HP" },
+  { id: "cold-room-4hp-and-up", label: "4 HP o más" }
 ];
 const extraOptions = [
   { id: "height-work", label: "Trabajo en altura (silleta, andamio o grúa)", price: 198400 },
@@ -509,16 +516,43 @@ function renderEquipmentPriceTable() {
 function updateEquipmentPriceHint() {
   const tier = getEquipmentTier();
   const isAirConditioner = equipmentChoice.value === "aire-acondicionado";
-  const price = isAirConditioner ? (tier ? Number(equipmentPrices[tier.id]) : 0) : fixedEquipmentPrice;
+  const isColdRoom = equipmentChoice.value === "camara-frio";
+  if (!tier) {
+    document.getElementById("equipment-price-hint").textContent = "Precio del equipo: seleccioná una capacidad.";
+    return;
+  }
+  const price = isAirConditioner
+    ? Number(equipmentPrices[tier.id])
+    : isColdRoom
+      ? (tier?.id === "cold-room-4hp-and-up" ? fixedColdRoomHighPrice : fixedColdRoomPrice)
+      : fixedEquipmentPrice;
   const message = price > 0
-    ? `${isAirConditioner ? tier.label : "Precio base"}: ${formatMoney(price, "ARS")}`
+    ? `${isAirConditioner || isColdRoom ? tier.label : "Precio base"}: ${formatMoney(price, "ARS")}`
     : "Precio del equipo: cargalo en la tabla de precios.";
   document.getElementById("equipment-price-hint").textContent = message;
 }
 
 function getEquipmentTier() {
-  const tierId = document.getElementById("equipment-frigorias").value;
-  return equipmentTiers.find((tier) => tier.id === tierId) || null;
+  const tierId = equipmentChoice.value === "camara-frio"
+    ? document.getElementById("cold-room-hp").value
+    : document.getElementById("equipment-frigorias").value;
+  const tiers = equipmentChoice.value === "camara-frio" ? coldRoomTiers : equipmentTiers;
+  return tiers.find((tier) => tier.id === tierId) || null;
+}
+
+function syncEquipmentCapacityOptions() {
+  const capacitySelect = document.getElementById("equipment-frigorias");
+  const capacityLabel = document.getElementById("equipment-capacity-label");
+  const coldRoomField = document.getElementById("cold-room-hp-field");
+  const capacityField = document.getElementById("equipment-capacity-field");
+  const isColdRoom = equipmentChoice.value === "camara-frio";
+
+  capacityLabel.textContent = "Frigorías";
+  capacityField.hidden = isColdRoom;
+  capacitySelect.disabled = isColdRoom;
+  coldRoomField.hidden = !isColdRoom;
+  document.getElementById("cold-room-hp").disabled = !isColdRoom;
+  updateEquipmentPriceHint();
 }
 
 function saveEquipmentPrices() {
@@ -848,25 +882,38 @@ equipmentPriceTable.addEventListener("input", (event) => {
   updateEquipmentPriceHint();
 });
 document.getElementById("equipment-frigorias").addEventListener("change", updateEquipmentPriceHint);
-equipmentChoice.addEventListener("change", updateEquipmentPriceHint);
+document.getElementById("cold-room-hp").addEventListener("change", updateEquipmentPriceHint);
+equipmentChoice.addEventListener("change", syncEquipmentCapacityOptions);
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", syncEquipmentCapacityOptions, { once: true });
+} else {
+  syncEquipmentCapacityOptions();
+}
 extraChoice.addEventListener("change", updateExtraPriceHint);
 otherWorkChoice.addEventListener("change", updateOtherWorkPriceHint);
 materialChoice.addEventListener("change", updateMaterialPriceHint);
 document.getElementById("add-equipment").addEventListener("click", () => {
   const quantityInput = document.getElementById("equipment-quantity");
-  const frigoriasInput = document.getElementById("equipment-frigorias");
-  if (!frigoriasInput.reportValidity() || !quantityInput.reportValidity()) return;
+  const capacityInput = equipmentChoice.value === "camara-frio"
+    ? document.getElementById("cold-room-hp")
+    : document.getElementById("equipment-frigorias");
+  if (!capacityInput.reportValidity() || !quantityInput.reportValidity()) return;
   if (currencySelect.value !== "ARS") {
     setCatalogStatus("La tabla de equipos está en ARS. Cambiá la moneda del presupuesto a ARS para agregarlo.", true);
     return;
   }
   const tier = getEquipmentTier();
   if (!tier) {
-    setCatalogStatus("Seleccioná un rango de frigorías.", true);
+    setCatalogStatus("Seleccioná una capacidad.", true);
     return;
   }
   const isAirConditioner = equipmentChoice.value === "aire-acondicionado";
-  const price = isAirConditioner ? Number(equipmentPrices[tier.id]) : fixedEquipmentPrice;
+  const isColdRoom = equipmentChoice.value === "camara-frio";
+  const price = isAirConditioner
+    ? Number(equipmentPrices[tier.id])
+    : isColdRoom
+      ? (tier.id === "cold-room-4hp-and-up" ? fixedColdRoomHighPrice : fixedColdRoomPrice)
+      : fixedEquipmentPrice;
   if (!Number.isFinite(price) || price <= 0) {
     if (isAirConditioner) {
       setCatalogStatus("Ingresá y guardá un precio válido para esta capacidad antes de agregarla.", true);
@@ -882,7 +929,7 @@ document.getElementById("add-equipment").addEventListener("click", () => {
   const capacityDescription = ` — ${tier.label.toLowerCase()}`;
   addItemRow(`Instalación de ${equipmentDescription} de ${equipmentType.toLowerCase()}${capacityDescription}`, quantity, price, {
     kind: "equipment",
-    optionId: `${equipmentChoice.value}-${isAirConditioner ? tier.id : "base"}`,
+    optionId: `${equipmentChoice.value}-${isAirConditioner || equipmentChoice.value === "camara-frio" ? tier.id : "base"}`,
     priceCurrency: "ARS"
   });
   syncInstallationNotes();
@@ -1003,7 +1050,8 @@ document.getElementById("add-pipe").addEventListener("click", () => {
 });
 document.getElementById("remove-equipment").addEventListener("click", () => {
   const tier = getEquipmentTier();
-  const capacityId = equipmentChoice.value === "aire-acondicionado" ? (tier ? tier.id : "") : "base";
+  const isCapacitySpecific = equipmentChoice.value === "aire-acondicionado" || equipmentChoice.value === "camara-frio";
+  const capacityId = isCapacitySpecific ? (tier ? tier.id : "") : "base";
   const optionId = `${equipmentChoice.value}-${capacityId}`;
   removeMatchingItemRow(
     (row) => row.dataset.itemKind === "equipment" && row.dataset.optionId === optionId,
@@ -1087,6 +1135,7 @@ async function shareQuotePdf() {
     setPdfStatus("Completá los precios unitarios pendientes antes de generar el PDF.", true);
     return;
   }
+  updatePreview();
   pdfShareFallback.hidden = true;
   pdfShareButtons.forEach((button) => { button.disabled = true; });
   setPdfStatus("Generando el PDF…");

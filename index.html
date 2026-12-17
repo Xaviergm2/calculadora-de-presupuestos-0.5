@@ -88,7 +88,7 @@
           <section class="choice-builder" aria-label="Agregar equipos">
             <div class="choice-heading">
               <span class="step-icon" aria-hidden="true">❄</span>
-              <div><h4>Equipos</h4><p>Elegí el tipo, las frigorías y la cantidad.</p></div>
+              <div><h4>Equipos</h4><p>Elegí el tipo, la capacidad y la cantidad.</p></div>
             </div>
             <div class="choice-controls">
               <label class="field equipment-type-field">Tipo de equipo
@@ -98,13 +98,20 @@
                   <option value="aire-acondicionado">Aire acondicionado</option>
                 </select>
               </label>
-              <label class="field">Frigorías
+              <label class="field" id="equipment-capacity-field"><span id="equipment-capacity-label">Frigorías</span>
                 <select id="equipment-frigorias">
                   <option value="3499">Hasta 3.499 frigorías</option>
                   <option value="5499">3.500 a 5.499 frigorías</option>
                   <option value="6299">5.500 a 6.299 frigorías</option>
                   <option value="7999">6.300 a 7.999 frigorías</option>
                   <option value="8999">8.000 a 8.999 frigorías</option>
+                </select>
+              </label>
+              <label class="field" id="cold-room-hp-field" hidden>HP
+                <select id="cold-room-hp">
+                  <option value="cold-room-up-to-2hp">Hasta 2 HP</option>
+                  <option value="cold-room-25-under-4hp">Entre 2.5 y menos de 4 HP</option>
+                  <option value="cold-room-4hp-and-up">4 HP o más</option>
                 </select>
               </label>
               <label class="field">Cantidad de equipos
