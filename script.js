@@ -2,7 +2,6 @@ const itemRows = document.getElementById("item-rows");
 const previewItems = document.getElementById("preview-items");
 const currencySelect = document.getElementById("currency");
 const equipmentChoice = document.getElementById("equipment-choice");
-const equipmentSearch = document.getElementById("equipment-search");
 const equipmentPriceTable = document.getElementById("equipment-price-table");
 const catalogStatus = document.getElementById("catalog-status");
 const extraChoice = document.getElementById("extra-choice");
@@ -41,6 +40,7 @@ const pdfShareFallback = document.getElementById("pdf-share-fallback");
 const pdfDownloadLink = document.getElementById("download-pdf-link");
 const whatsappPdfLink = document.getElementById("whatsapp-pdf-link");
 const additionalMaterialStatus = document.getElementById("additional-material-status");
+const fixedEquipmentPrice = 97500;
 const pipePricePerMeter = 47190;
 const choiceSearchInputs = new WeakMap();
 const choiceOptionCache = new WeakMap();
@@ -482,25 +482,6 @@ function loadEquipmentPrices() {
 
 let equipmentPrices = loadEquipmentPrices();
 
-function sortEquipmentChoiceOptions() {
-  const selectedValue = equipmentChoice.value;
-  const sortedTiers = sortOptionsByPrice(
-    equipmentTiers,
-    (tier) => equipmentPrices[tier.id]
-  );
-  equipmentChoice.replaceChildren();
-  sortedTiers.forEach((tier) => {
-    const option = document.createElement("option");
-    option.value = tier.id;
-    option.textContent = tier.label;
-    equipmentChoice.appendChild(option);
-  });
-  if (sortedTiers.some((tier) => tier.id === selectedValue)) {
-    equipmentChoice.value = selectedValue;
-  }
-  refreshChoiceOptions(equipmentChoice);
-}
-
 function renderEquipmentPriceTable() {
   equipmentPriceTable.replaceChildren();
   equipmentTiers.forEach((tier) => {
@@ -526,11 +507,18 @@ function renderEquipmentPriceTable() {
 }
 
 function updateEquipmentPriceHint() {
-  const price = Number(equipmentPrices[equipmentChoice.value]);
+  const tier = getEquipmentTier();
+  const isAirConditioner = equipmentChoice.value === "aire-acondicionado";
+  const price = isAirConditioner ? (tier ? Number(equipmentPrices[tier.id]) : 0) : fixedEquipmentPrice;
   const message = price > 0
-    ? `Precio de lista: ${formatMoney(price, "ARS")}`
+    ? `${isAirConditioner ? tier.label : "Precio base"}: ${formatMoney(price, "ARS")}`
     : "Precio del equipo: cargalo en la tabla de precios.";
   document.getElementById("equipment-price-hint").textContent = message;
+}
+
+function getEquipmentTier() {
+  const tierId = document.getElementById("equipment-frigorias").value;
+  return equipmentTiers.find((tier) => tier.id === tierId) || null;
 }
 
 function saveEquipmentPrices() {
@@ -797,12 +785,9 @@ function updateWarrantyStatus(warrantyPlan, warrantyAmount) {
   warrantyStatus.dataset.error = "false";
 }
 
-setupChoiceSearch(equipmentSearch, equipmentChoice, catalogStatus);
 setupChoiceSearch(extraSearch, extraChoice, extrasStatus);
 setupChoiceSearch(otherWorkSearch, otherWorkChoice, otherWorkStatus);
 setupChoiceSearch(materialSearch, materialChoice, materialStatus);
-sortEquipmentChoiceOptions();
-refreshChoiceOptions(equipmentChoice);
 companyProfile = loadCompanyProfile();
 fields.quoteDate.value = localDateValue();
 fields.quoteNumber.value = makeQuoteNumber();
@@ -861,42 +846,47 @@ equipmentPriceTable.addEventListener("input", (event) => {
   equipmentPrices[input.dataset.tier] = input.value;
   saveEquipmentPrices();
   updateEquipmentPriceHint();
-  sortEquipmentChoiceOptions();
 });
+document.getElementById("equipment-frigorias").addEventListener("change", updateEquipmentPriceHint);
 equipmentChoice.addEventListener("change", updateEquipmentPriceHint);
 extraChoice.addEventListener("change", updateExtraPriceHint);
 otherWorkChoice.addEventListener("change", updateOtherWorkPriceHint);
 materialChoice.addEventListener("change", updateMaterialPriceHint);
 document.getElementById("add-equipment").addEventListener("click", () => {
   const quantityInput = document.getElementById("equipment-quantity");
-  if (!quantityInput.reportValidity()) return;
+  const frigoriasInput = document.getElementById("equipment-frigorias");
+  if (!frigoriasInput.reportValidity() || !quantityInput.reportValidity()) return;
   if (currencySelect.value !== "ARS") {
     setCatalogStatus("La tabla de equipos está en ARS. Cambiá la moneda del presupuesto a ARS para agregarlo.", true);
     return;
   }
-  const tier = equipmentTiers.find((option) => option.id === equipmentChoice.value);
+  const tier = getEquipmentTier();
   if (!tier) {
-    setCatalogStatus("No hay equipos que coincidan con la búsqueda.", true);
+    setCatalogStatus("Seleccioná un rango de frigorías.", true);
     return;
   }
-  const price = Number(equipmentPrices[equipmentChoice.value]);
+  const isAirConditioner = equipmentChoice.value === "aire-acondicionado";
+  const price = isAirConditioner ? Number(equipmentPrices[tier.id]) : fixedEquipmentPrice;
   if (!Number.isFinite(price) || price <= 0) {
-    setCatalogStatus("Ingresá y guardá un precio válido para esta capacidad antes de agregarla.", true);
-    document.querySelector(".price-catalog").open = true;
+    if (isAirConditioner) {
+      setCatalogStatus("Ingresá y guardá un precio válido para esta capacidad antes de agregarla.", true);
+      document.querySelector(".price-catalog").open = true;
+    }
     return;
   }
   const quantity = Number(quantityInput.value);
   const equipmentDescription = quantity === 1
     ? "un equipo"
     : `${quantity} equipos`;
-  addItemRow(`Instalación de ${equipmentDescription} de aire acondicionado — ${tier.label.toLowerCase()}`, quantity, price, {
+  const equipmentType = equipmentChoice.selectedOptions[0].textContent;
+  const capacityDescription = ` — ${tier.label.toLowerCase()}`;
+  addItemRow(`Instalación de ${equipmentDescription} de ${equipmentType.toLowerCase()}${capacityDescription}`, quantity, price, {
     kind: "equipment",
-    optionId: tier.id,
+    optionId: `${equipmentChoice.value}-${isAirConditioner ? tier.id : "base"}`,
     priceCurrency: "ARS"
   });
   syncInstallationNotes();
-  closeChoicePicker(equipmentChoice);
-  setCatalogStatus(`${tier.label}: instalación agregada al presupuesto.`, false);
+  setCatalogStatus(`${equipmentType} — ${tier.label}: instalación agregada al presupuesto.`, false);
 });
 document.getElementById("add-extra").addEventListener("click", () => {
   const quantityInput = document.getElementById("extra-quantity");
@@ -1012,13 +1002,14 @@ document.getElementById("add-pipe").addEventListener("click", () => {
   setExtrasStatus("Cañería adicional agregada al presupuesto.", false);
 });
 document.getElementById("remove-equipment").addEventListener("click", () => {
-  const tierId = equipmentChoice.value;
-  const tier = equipmentTiers.find((option) => option.id === tierId);
+  const tier = getEquipmentTier();
+  const capacityId = equipmentChoice.value === "aire-acondicionado" ? (tier ? tier.id : "") : "base";
+  const optionId = `${equipmentChoice.value}-${capacityId}`;
   removeMatchingItemRow(
-    (row) => row.dataset.itemKind === "equipment" && row.dataset.optionId === tierId,
+    (row) => row.dataset.itemKind === "equipment" && row.dataset.optionId === optionId,
     catalogStatus,
-    `${tier ? tier.label : "Equipo"}: instalación eliminada.`,
-    "No hay una instalación de esa capacidad para eliminar.",
+    "Equipo seleccionado: instalación eliminada.",
+    "No hay una instalación igual para eliminar.",
     true
   );
 });

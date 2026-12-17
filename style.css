@@ -160,6 +160,7 @@ h1 span { color: #4383aa; }
 .choice-heading h4 { margin: 0; color: #234b69; font-size: 12px; }
 .choice-heading p { margin: 4px 0 0; color: #71899c; font-size: 10px; line-height: 1.45; }
 .choice-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(100px, .4fr); align-items: end; gap: 10px; }
+.equipment-type-field { grid-column: 1 / -1; }
 .choice-field { min-width: 0; }
 .choice-picker { position: relative; min-width: 0; }
 .choice-picker-trigger { display: flex; width: 100%; height: 39px; align-items: center; justify-content: space-between; gap: 10px; padding: 0 11px; border: 1px solid #dfe7e7; border-radius: 7px; outline: none; background: #fff; color: var(--ink); cursor: pointer; text-align: left; }

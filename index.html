@@ -88,29 +88,25 @@
           <section class="choice-builder" aria-label="Agregar equipos">
             <div class="choice-heading">
               <span class="step-icon" aria-hidden="true">❄</span>
-              <div><h4>Equipos de aire acondicionado</h4><p>Elegí la capacidad y cantidad de equipos.</p></div>
+              <div><h4>Equipos</h4><p>Elegí el tipo, las frigorías y la cantidad.</p></div>
             </div>
             <div class="choice-controls">
-              <div class="field choice-field">
-                <span id="equipment-choice-label">Equipo por capacidad</span>
-                <div class="choice-picker">
-                  <button class="choice-picker-trigger" type="button" aria-labelledby="equipment-choice-label equipment-choice-current" aria-haspopup="listbox" aria-expanded="false" aria-controls="equipment-choice-options">
-                    <span class="choice-picker-current" id="equipment-choice-current">Hasta 3.499 frigorías</span><span class="choice-picker-chevron" aria-hidden="true">⌄</span>
-                  </button>
-                  <div class="choice-picker-menu" hidden>
-                    <label class="visually-hidden" for="equipment-search">Buscar equipo</label>
-                    <input class="choice-picker-search" id="equipment-search" type="search" placeholder="Buscar equipo..." autocomplete="off">
-                    <div class="choice-picker-options" id="equipment-choice-options" role="listbox" aria-label="Equipos por capacidad"></div>
-                  </div>
-                  <select class="visually-hidden" id="equipment-choice" tabindex="-1" aria-hidden="true">
-                    <option value="3499">Hasta 3.499 frigorías</option>
-                    <option value="5499">3.500 a 5.499 frigorías</option>
-                    <option value="6299">5.500 a 6.299 frigorías</option>
-                    <option value="7999">6.300 a 7.999 frigorías</option>
-                    <option value="8999">8.000 a 8.999 frigorías</option>
-                  </select>
-                </div>
-              </div>
+              <label class="field equipment-type-field">Tipo de equipo
+                <select id="equipment-choice">
+                  <option value="heladera">Heladera</option>
+                  <option value="camara-frio">Cámara de frío</option>
+                  <option value="aire-acondicionado">Aire acondicionado</option>
+                </select>
+              </label>
+              <label class="field">Frigorías
+                <select id="equipment-frigorias">
+                  <option value="3499">Hasta 3.499 frigorías</option>
+                  <option value="5499">3.500 a 5.499 frigorías</option>
+                  <option value="6299">5.500 a 6.299 frigorías</option>
+                  <option value="7999">6.300 a 7.999 frigorías</option>
+                  <option value="8999">8.000 a 8.999 frigorías</option>
+                </select>
+              </label>
               <label class="field">Cantidad de equipos
                 <input id="equipment-quantity" type="number" min="1" step="1" value="1" required>
               </label>
