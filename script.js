@@ -95,6 +95,7 @@ const materialOptions = [
   { id: "air-conditioning-filter", label: "Filtro de aire acondicionado", price: 40000 },
   { id: "commercial-refrigerator-gasket", label: "Burlete de heladera comercial", price: 19900 },
   { id: "domestic-refrigerator-gasket", label: "Burlete de heladera doméstica", price: 19900 },
+  { id: "no-frost-refrigerator-gasket", label: "Burlete de heladeras no frost", price: 19900 },
   { id: "screws", label: "Tornillos", price: null },
   { id: "insulating-tape", label: "Cinta aisladora", price: 5000 },
   { id: "thermal-breaker-box", label: "Caja de térmica", price: 5500 },
