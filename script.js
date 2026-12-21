@@ -76,7 +76,7 @@ const extraOptions = [
   { id: "external-pipe-duct", label: "Canaleta para la cañería exterior", price: 36300 },
   { id: "additional-refrigerant", label: "Gas adicional por tramo largo", price: 50000 },
   { id: "old-unit-removal", label: "Retiro del equipo viejo", price: 98700 },
-  { id: "crimped-unit-repair", label: "Reparación de equipo pinchado", price: 148700 },
+  { id: "crimped-unit-repair", label: "Reparacion de equipo con fuga de refrigerante", price: 148700 },
   { id: "private-technical-visit", label: "Visita técnica privada", price: 98700 },
   { id: "out-of-zone-travel", label: "Viático fuera de zona", price: 30000 }
 ];
