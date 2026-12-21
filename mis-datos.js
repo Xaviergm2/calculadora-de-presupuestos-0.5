@@ -1,4 +1,5 @@
 const profileStorageKey = "refri-plus-company-profile";
+const budgetHistoryStorageKey = "refri-plus-budget-history";
 const profileForm = document.getElementById("profile-form");
 const profileStatus = document.getElementById("save-status");
 const profileFields = {
@@ -88,3 +89,63 @@ themeToggle.addEventListener("click", () => {
 });
 
 loadProfile();
+
+const budgetHistory = document.getElementById("budget-history");
+
+function formatHistoryDate(dateValue) {
+  const date = new Date(dateValue);
+  if (Number.isNaN(date.getTime())) return "Fecha no disponible";
+  return new Intl.DateTimeFormat("es-AR", {
+    dateStyle: "short",
+    timeStyle: "medium"
+  }).format(date);
+}
+
+function escapeHtml(value) {
+  const element = document.createElement("div");
+  element.textContent = value;
+  return element.innerHTML;
+}
+
+function renderBudgetHistory() {
+  let history = [];
+  try {
+    const storedHistory = localStorage.getItem(budgetHistoryStorageKey);
+    if (storedHistory) {
+      const parsedHistory = JSON.parse(storedHistory);
+      if (Array.isArray(parsedHistory)) history = parsedHistory;
+    }
+  } catch (error) {
+    if (!(error instanceof SyntaxError) && !(error instanceof DOMException)) throw error;
+  }
+
+  if (history.length === 0) {
+    budgetHistory.innerHTML = '<p class="history-empty">Todavía no generaste presupuestos.</p>';
+    return;
+  }
+
+  budgetHistory.innerHTML = `
+    <div class="history-table" role="table" aria-label="Historial de presupuestos">
+      <div class="history-row history-table-head" role="row">
+        <span role="columnheader">Presupuesto</span>
+        <span role="columnheader">Cliente / trabajo</span>
+        <span role="columnheader">Fecha y hora</span>
+      </div>
+      ${history.map((entry) => {
+        const quoteNumber = typeof entry.quoteNumber === "string" ? entry.quoteNumber : "";
+        const customerName = typeof entry.customerName === "string" ? entry.customerName : "";
+        const customerCompany = typeof entry.customerCompany === "string" ? entry.customerCompany : "";
+        const jobTitle = typeof entry.jobTitle === "string" ? entry.jobTitle : "";
+        const customer = [customerName, customerCompany].filter(Boolean).join(" · ") || "Cliente sin nombre";
+        const details = [customer, jobTitle].filter(Boolean).join(" — ");
+        return `
+          <div class="history-row" role="row">
+            <strong role="cell">${escapeHtml(quoteNumber || "Sin número")}</strong>
+            <span role="cell">${escapeHtml(details)}</span>
+            <time role="cell">${escapeHtml(formatHistoryDate(entry.createdAt))}</time>
+          </div>`;
+      }).join("")}
+    </div>`;
+}
+
+renderBudgetHistory();

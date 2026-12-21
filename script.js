@@ -24,6 +24,7 @@ const materialStatus = document.getElementById("material-status");
 const addMaterialButton = document.getElementById("add-material");
 const catalogStorageKey = "refri-plus-equipment-prices";
 const quoteCountersStorageKey = "refri-plus-yearly-quote-counters";
+const budgetHistoryStorageKey = "refri-plus-budget-history";
 const companyProfileStorageKey = "refri-plus-company-profile";
 const companyProfileStatus = document.getElementById("company-profile-status");
 const warrantyOptions = document.querySelectorAll('input[name="warranty-plan"]');
@@ -113,7 +114,7 @@ const materialOptions = [
   { id: "recessed-light", label: "Ojo de buey", price: 12000 },
   { id: "tpr-cable-per-meter", label: "Cable TPR por metro", price: 8000 },
   { id: "screw-and-wall-plug", label: "Tornillos con tarugo", price: 1000 },
-  { id: "screw-with-bracket", label: "Tornillo con ménsula", price: 2000 },
+  { id: "screw-with-bracket", label: "Tornillo para mensula", price: 2000 },
   { id: "conduit-channel", label: "Caño canal", price: 27000 },
   { id: "cable-channel", label: "Cable canal", price: 8000 },
   { id: "universal-board-08", label: "Placa universal 08", price: 35900 },
@@ -600,6 +601,25 @@ function finalizeCurrentQuote() {
     localStorage.setItem(quoteCountersStorageKey, JSON.stringify(counters));
   } catch (error) {
     if (!(error instanceof DOMException)) throw error;
+  }
+  const historyEntry = {
+    quoteNumber: fields.quoteNumber.value.trim(),
+    customerName: fields.customerName.value.trim(),
+    customerCompany: fields.customerCompany.value.trim(),
+    jobTitle: fields.jobTitle.value.trim(),
+    createdAt: new Date().toISOString()
+  };
+  try {
+    const storedHistory = localStorage.getItem(budgetHistoryStorageKey);
+    let history = [];
+    if (storedHistory) {
+      const parsedHistory = JSON.parse(storedHistory);
+      if (Array.isArray(parsedHistory)) history = parsedHistory;
+    }
+    history.unshift(historyEntry);
+    localStorage.setItem(budgetHistoryStorageKey, JSON.stringify(history.slice(0, 200)));
+  } catch (error) {
+    if (!(error instanceof SyntaxError) && !(error instanceof DOMException)) throw error;
   }
   currentQuoteFinalized = true;
 }
