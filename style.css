@@ -286,6 +286,25 @@ h1 span { color: #4383aa; }
 .document-table th:last-child { width: 21%; }
 .document-table td { padding: 10px 5px; border-bottom: 1px solid #e3edf4; color: #506d84; font-size: 9px; text-align: right; overflow-wrap: anywhere; }
 .document-table td:first-child { color: #234b69; text-align: left; }
+.document-table td:last-child { position: relative; }
+.preview-delete-button {
+  position: absolute;
+  top: 50%;
+  right: -27px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 1px solid #e7b2aa;
+  border-radius: 50%;
+  background: #fff;
+  color: #c95748;
+  cursor: pointer;
+  font-family: "Segoe UI Emoji", sans-serif;
+  font-size: 12px;
+  line-height: 20px;
+}
+.preview-delete-button:hover { border-color: #c95748; background: #fff0ed; }
 .empty-items td { color: #a0abad !important; font-style: italic; text-align: left !important; }
 .document-bottom { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 18px; }
 .document-notes section + section { margin-top: 14px; }
@@ -472,6 +491,7 @@ body[data-theme="dark"] .live-dot { background: #2ad3b1; box-shadow: 0 0 0 3px #
   @page { size: A4; margin: 17mm; }
   body { background: white; color: #17323d; font-size: 11pt; }
   .topbar, .intro, .editor, .preview-label, .preview-footnote { display: none !important; }
+  .preview-delete-button { display: none !important; }
   .page { width: 100%; max-width: none; margin: 0; padding: 0; }
   .workspace { display: block; }
   .preview-panel { position: static; width: 100%; }

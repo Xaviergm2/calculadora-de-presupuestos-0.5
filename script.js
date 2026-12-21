@@ -696,7 +696,7 @@ function removeMatchingItemRow(matchesRow, statusElement, successMessage, missin
 }
 
 function readItems() {
-  return Array.from(itemRows.querySelectorAll(".item-row")).map((row) => {
+  return Array.from(itemRows.querySelectorAll(".item-row")).map((row, sourceRowIndex) => {
     const description = row.querySelector('[data-item="description"]').value.trim();
     const quantity = Math.max(0, Number(row.querySelector('[data-item="quantity"]').value) || 0);
     const unitPriceInput = row.querySelector('[data-item="unitPrice"]');
@@ -717,7 +717,8 @@ function readItems() {
       pricePending,
       kind: row.dataset.itemKind,
       optionId: row.dataset.optionId,
-      extraId: row.dataset.extraId
+      extraId: row.dataset.extraId,
+      sourceRowIndex
     };
   });
 }
@@ -833,6 +834,22 @@ function updatePreview() {
           cell.textContent = String(value);
           row.appendChild(cell);
         });
+      if (Number.isInteger(item.sourceRowIndex)) {
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "preview-delete-button";
+        deleteButton.textContent = "🗑";
+        deleteButton.title = "Eliminar servicio";
+        deleteButton.setAttribute("aria-label", `Eliminar ${item.description || "concepto"}`);
+        deleteButton.setAttribute("data-html2canvas-ignore", "true");
+        deleteButton.addEventListener("click", () => {
+          const sourceRows = Array.from(itemRows.querySelectorAll(".item-row"));
+          sourceRows[item.sourceRowIndex]?.remove();
+          if (itemRows.children.length === 0) addItemRow();
+          syncInstallationNotes();
+        });
+        row.lastElementChild.appendChild(deleteButton);
+      }
       previewItems.appendChild(row);
     });
   }
