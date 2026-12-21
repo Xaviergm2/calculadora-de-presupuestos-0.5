@@ -88,8 +88,8 @@ const otherWorkOptions = [
   { id: "cleaning-with-removal", label: "Limpieza con desinstalación", price: 198400 },
   { id: "unit-removal", label: "Desinstalación del equipo", price: 98700 },
   { id: "cleaning-maintenance", label: "Limpieza y mantenimiento", price: 98700 },
-  { id: "leak-detection-repair-gas", label: "Detección y reparación de fugas, con carga de gas", price: 148700 },
-  { id: "gas-recharge", label: "Carga de gas", price: 59000 },
+  { id: "leak-detection-repair-gas", label: "Detección y reparación de fugas, con carga de refrigerante", price: 148700 },
+  { id: "gas-recharge", label: "Carga de refrigerante", price: 59000 },
   { id: "capacitor-replacement", label: "Cambio de capacitor", price: 98700 },
   { id: "gasket-replacement", label: "Cambio de burlete", price: 98700 },
   { id: "control-board-replacement", label: "Cambio de plaqueta electrónica", price: 176000 },
@@ -390,8 +390,25 @@ function renderOtherWorkOptions() {
 function updateOtherWorkPriceHint() {
   const work = otherWorkOptions.find((option) => option.id === otherWorkChoice.value);
   document.getElementById("other-work-price-hint").textContent = work
-    ? `Precio unitario: ${formatMoney(work.price, "ARS")}`
+    ? work.id === "gas-recharge"
+      ? `Precio por kilo: ${formatMoney(work.price, "ARS")}`
+      : `Precio unitario: ${formatMoney(work.price, "ARS")}`
     : "";
+  updateOtherWorkQuantityMode();
+}
+
+function updateOtherWorkQuantityMode() {
+  const isGasRecharge = otherWorkChoice.value === "gas-recharge";
+  const quantityLabel = document.getElementById("other-work-quantity-label");
+  const quantityInput = document.getElementById("other-work-quantity");
+  if (quantityLabel.firstChild) {
+    quantityLabel.firstChild.textContent = isGasRecharge ? "KILOS de refrigerante" : "Cantidad";
+  }
+  quantityInput.min = isGasRecharge ? "0.1" : "1";
+  quantityInput.step = isGasRecharge ? "any" : "1";
+  if (isGasRecharge && (!quantityInput.value || Number(quantityInput.value) < 0.1)) {
+    quantityInput.value = "1";
+  }
 }
 
 function setMaterialStatus(message, isError = false) {
@@ -692,7 +709,16 @@ function readItems() {
       : pricePending
         ? "Pendiente"
         : "—";
-    return { description, quantity, unitPrice, amount, pricePending, kind: row.dataset.itemKind };
+    return {
+      description,
+      quantity,
+      unitPrice,
+      amount,
+      pricePending,
+      kind: row.dataset.itemKind,
+      optionId: row.dataset.optionId,
+      extraId: row.dataset.extraId
+    };
   });
 }
 
@@ -793,9 +819,12 @@ function updatePreview() {
   } else {
     visibleItems.forEach((item) => {
       const row = document.createElement("tr");
+      const quantityValue = item.optionId === "gas-recharge"
+        ? `${new Intl.NumberFormat("es-AR", { maximumFractionDigits: 10 }).format(item.quantity)} kg`
+        : item.quantity || "—";
       [
         item.description || "Concepto",
-        item.quantity || "—",
+        quantityValue,
         item.pricePending ? "Pendiente" : formatMoney(item.unitPrice),
         item.pricePending ? "Pendiente" : formatMoney(item.amount)
       ]
@@ -844,6 +873,7 @@ function updateWarrantyStatus(warrantyPlan, warrantyAmount) {
 setupChoiceSearch(extraSearch, extraChoice, extrasStatus);
 setupChoiceSearch(otherWorkSearch, otherWorkChoice, otherWorkStatus);
 setupChoiceSearch(materialSearch, materialChoice, materialStatus);
+updateOtherWorkQuantityMode();
 companyProfile = loadCompanyProfile();
 fields.quoteDate.value = localDateValue();
 fields.quoteNumber.value = makeQuoteNumber();
