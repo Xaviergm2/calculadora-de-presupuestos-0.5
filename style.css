@@ -71,9 +71,10 @@ button { cursor: pointer; }
 }
 
 .brand-mark {
-  width: 42px;
+  width: 56px;
   height: 42px;
-  display: block;
+  display: grid;
+  place-items: center;
   overflow: hidden;
   border: 1px solid rgba(255,255,255,.2);
   border-radius: 12px;
@@ -259,7 +260,7 @@ h1 span { color: #4383aa; }
 .quote-document { padding: 30px 29px 19px; border: 1px solid #d5e4ef; border-radius: 10px; background: white; box-shadow: 0 12px 35px rgba(16,66,103,.1); }
 .document-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 15px; border-radius: 8px; background: linear-gradient(125deg, #176b9f, #0b385d); }
 .document-brand { display: flex; min-width: 0; align-items: center; gap: 10px; }
-.document-logo { width: 48px; height: 44px; flex: 0 0 48px; border: 1px solid rgba(255,255,255,.35); border-radius: 6px; object-fit: cover; }
+.document-logo { width: 59px; height: 44px; flex: 0 0 59px; border: 1px solid rgba(255,255,255,.35); border-radius: 6px; object-fit: cover; object-position: center; }
 .document-brand h2 { overflow-wrap: anywhere; margin: 0; color: #ffffff; font-size: 14px; letter-spacing: -.025em; }
 .document-brand p { margin: 4px 0 0; color: #d7e9f4; font-size: 9px; line-height: 1.5; }
 .document-type { flex: 0 0 auto; text-align: right; }
@@ -478,7 +479,7 @@ body[data-theme="dark"] .live-dot { background: #2ad3b1; box-shadow: 0 0 0 3px #
   .document-header { padding-top: 2mm; }
   .document-brand h2 { font-size: 18pt; }
   .document-brand p, .document-type strong { font-size: 9pt; }
-  .document-logo { width: 42px; height: 42px; flex-basis: 42px; }
+  .document-logo { width: 56px; height: 42px; flex-basis: 56px; }
   .document-type span { font-size: 9pt; }
   .document-rule { margin: 7mm 0; }
   .document-label, .date-block span, .job-banner span, .document-table th, .document-notes h4 { font-size: 8pt; }
