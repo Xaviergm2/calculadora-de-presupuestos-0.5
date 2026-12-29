@@ -62,6 +62,11 @@ const equipmentTiers = [
   { id: "7999", label: "6.300 a 7.999 frigorías" },
   { id: "8999", label: "8.000 a 8.999 frigorías" }
 ];
+const refrigeratorTiers = [
+  { id: "domestic", label: "Heladera doméstica" },
+  { id: "commercial", label: "Heladera comercial" },
+  { id: "industrial", label: "Heladera industrial" }
+];
 const coldRoomTiers = [
   { id: "cold-room-up-to-2hp", label: "Hasta 2 HP" },
   { id: "cold-room-25-under-4hp", label: "Entre 2.5 y menos de 4 HP" },
@@ -91,6 +96,7 @@ const otherWorkOptions = [
   { id: "leak-detection-repair-gas", label: "Detección y reparación de fugas, con carga de refrigerante", price: 148700 },
   { id: "gas-recharge", label: "Carga de refrigerante", price: 59000 },
   { id: "capacitor-replacement", label: "Cambio de capacitor", price: 98700 },
+  { id: "fan-motor-replacement", label: "Recambio de forzador", price: 151700 },
   { id: "gasket-replacement", label: "Cambio de burlete", price: 98700 },
   { id: "control-board-replacement", label: "Cambio de plaqueta electrónica", price: 176000 },
   { id: "technical-visit-diagnosis", label: "Visita técnica y diagnóstico", price: 98700 }
@@ -102,6 +108,8 @@ const materialOptions = [
   { id: "digital-room-thermostat-2-stage-aa", label: "Termostato de ambiente digital AA 2 etapas", price: 115000 },
   { id: "runway-programmable-thermostat", label: "Termostato programable de runway", price: 160000 },
   { id: "air-conditioning-filter", label: "Filtro de aire acondicionado", price: 40000 },
+  { id: "motor-de-fun", label: "Motor de fun", price: 52000 },
+  { id: "motor-forzador", label: "Motor/forzador", price: 53000 },
   { id: "commercial-refrigerator-gasket", label: "Burlete de heladera comercial", price: 19900 },
   { id: "domestic-refrigerator-gasket", label: "Burlete de heladera doméstica", price: 19900 },
   { id: "no-frost-refrigerator-gasket", label: "Burlete de heladeras no frost", price: 19900 },
@@ -535,6 +543,7 @@ function renderEquipmentPriceTable() {
 
 function updateEquipmentPriceHint() {
   const tier = getEquipmentTier();
+  const isRefrigerator = equipmentChoice.value === "heladera";
   const isAirConditioner = equipmentChoice.value === "aire-acondicionado";
   const isColdRoom = equipmentChoice.value === "camara-frio";
   if (!tier) {
@@ -547,7 +556,7 @@ function updateEquipmentPriceHint() {
       ? (tier?.id === "cold-room-4hp-and-up" ? fixedColdRoomHighPrice : fixedColdRoomPrice)
       : fixedEquipmentPrice;
   const message = price > 0
-    ? `${isAirConditioner || isColdRoom ? tier.label : "Precio base"}: ${formatMoney(price, "ARS")}`
+    ? `${isAirConditioner || isColdRoom || isRefrigerator ? tier.label : "Precio base"}: ${formatMoney(price, "ARS")}`
     : "Precio del equipo: cargalo en la tabla de precios.";
   document.getElementById("equipment-price-hint").textContent = message;
 }
@@ -556,7 +565,11 @@ function getEquipmentTier() {
   const tierId = equipmentChoice.value === "camara-frio"
     ? document.getElementById("cold-room-hp").value
     : document.getElementById("equipment-frigorias").value;
-  const tiers = equipmentChoice.value === "camara-frio" ? coldRoomTiers : equipmentTiers;
+  const tiers = equipmentChoice.value === "camara-frio"
+    ? coldRoomTiers
+    : equipmentChoice.value === "heladera"
+      ? refrigeratorTiers
+      : equipmentTiers;
   return tiers.find((tier) => tier.id === tierId) || null;
 }
 
@@ -566,8 +579,16 @@ function syncEquipmentCapacityOptions() {
   const coldRoomField = document.getElementById("cold-room-hp-field");
   const capacityField = document.getElementById("equipment-capacity-field");
   const isColdRoom = equipmentChoice.value === "camara-frio";
+  const isRefrigerator = equipmentChoice.value === "heladera";
+  const tiers = isRefrigerator ? refrigeratorTiers : equipmentTiers;
 
-  capacityLabel.textContent = "Frigorías";
+  capacityLabel.textContent = isRefrigerator ? "Tipo de heladera" : "Frigorías";
+  capacitySelect.replaceChildren(...tiers.map((tier) => {
+    const option = document.createElement("option");
+    option.value = tier.id;
+    option.textContent = tier.label;
+    return option;
+  }));
   capacityField.hidden = isColdRoom;
   capacitySelect.disabled = isColdRoom;
   coldRoomField.hidden = !isColdRoom;
@@ -995,18 +1016,21 @@ document.getElementById("add-equipment").addEventListener("click", () => {
     ? "un equipo"
     : `${quantity} equipos`;
   const equipmentType = equipmentChoice.selectedOptions[0].textContent;
-  const capacityDescription = ` — ${tier.label.toLowerCase()}`;
-  const isRefrigerationService = equipmentChoice.value === "heladera" || equipmentChoice.value === "camara-frio";
+  const isRefrigerator = equipmentChoice.value === "heladera";
+  const itemEquipmentType = isRefrigerator ? tier.label : equipmentType;
+  const capacityDescription = isRefrigerator ? "" : ` — ${tier.label.toLowerCase()}`;
+  const isRefrigerationService = isRefrigerator || equipmentChoice.value === "camara-frio";
   const itemDescription = isRefrigerationService
-    ? `Mantenimiento a ${equipmentDescription} de ${equipmentType.toLowerCase()}${capacityDescription}`
-    : `Instalación de ${equipmentDescription} de ${equipmentType.toLowerCase()}${capacityDescription}`;
+    ? `Mantenimiento a ${equipmentDescription} de ${itemEquipmentType.toLowerCase()}${capacityDescription}`
+    : `Instalación de ${equipmentDescription} de ${itemEquipmentType.toLowerCase()}${capacityDescription}`;
   addItemRow(itemDescription, quantity, price, {
     kind: "equipment",
-    optionId: `${equipmentChoice.value}-${isAirConditioner || equipmentChoice.value === "camara-frio" ? tier.id : "base"}`,
+    optionId: `${equipmentChoice.value}-${isAirConditioner || equipmentChoice.value === "camara-frio" || isRefrigerator ? tier.id : "base"}`,
     priceCurrency: "ARS"
   });
   syncInstallationNotes();
-  setCatalogStatus(`${equipmentType} — ${tier.label}: ${isRefrigerationService ? "mantenimiento" : "instalación"} agregado al presupuesto.`, false);
+  const equipmentStatus = isRefrigerator ? itemEquipmentType : `${equipmentType} — ${tier.label}`;
+  setCatalogStatus(`${equipmentStatus}: ${isRefrigerationService ? "mantenimiento" : "instalación"} agregado al presupuesto.`, false);
 });
 document.getElementById("add-extra").addEventListener("click", () => {
   const quantityInput = document.getElementById("extra-quantity");
@@ -1123,7 +1147,9 @@ document.getElementById("add-pipe").addEventListener("click", () => {
 });
 document.getElementById("remove-equipment").addEventListener("click", () => {
   const tier = getEquipmentTier();
-  const isCapacitySpecific = equipmentChoice.value === "aire-acondicionado" || equipmentChoice.value === "camara-frio";
+  const isCapacitySpecific = equipmentChoice.value === "aire-acondicionado"
+    || equipmentChoice.value === "camara-frio"
+    || equipmentChoice.value === "heladera";
   const capacityId = isCapacitySpecific ? (tier ? tier.id : "") : "base";
   const optionId = `${equipmentChoice.value}-${capacityId}`;
   removeMatchingItemRow(
