@@ -94,7 +94,7 @@ const otherWorkOptions = [
   { id: "unit-removal", label: "Desinstalación del equipo", price: 98700 },
   { id: "cleaning-maintenance", label: "Limpieza y mantenimiento", price: 98700 },
   { id: "system-decontamination-r141-refrigerator", label: "Descontaminación de sistema con R141 (heladera)", price: 98700 },
-  { id: "complete-refrigeration-service", label: "Desinstalación, limpieza, mantenimiento, descontaminación, presurización, vacío, carga de refrigerante e instalación", price: 296700 },
+  { id: "complete-refrigeration-service", label: "Desinstalación, limpieza, mantenimiento, descontaminación, presurización, vacío, carga de refrigerante e instalación", price: 395400 },
   { id: "leak-detection-repair-gas", label: "Detección y reparación de fugas, con carga de refrigerante", price: 148700 },
   { id: "gas-recharge", label: "Carga de refrigerante", price: 59000 },
   { id: "capacitor-replacement", label: "Cambio de capacitor", price: 98700 },
