@@ -93,6 +93,8 @@ const otherWorkOptions = [
   { id: "cleaning-with-removal", label: "Limpieza con desinstalación", price: 198400 },
   { id: "unit-removal", label: "Desinstalación del equipo", price: 98700 },
   { id: "cleaning-maintenance", label: "Limpieza y mantenimiento", price: 98700 },
+  { id: "system-decontamination-r141-refrigerator", label: "Descontaminación de sistema con R141 (heladera)", price: 98700 },
+  { id: "complete-refrigeration-service", label: "Desinstalación, limpieza, mantenimiento, descontaminación, presurización, vacío, carga de refrigerante e instalación", price: 296700 },
   { id: "leak-detection-repair-gas", label: "Detección y reparación de fugas, con carga de refrigerante", price: 148700 },
   { id: "gas-recharge", label: "Carga de refrigerante", price: 59000 },
   { id: "capacitor-replacement", label: "Cambio de capacitor", price: 98700 },
@@ -108,6 +110,7 @@ const materialOptions = [
   { id: "digital-room-thermostat-2-stage-aa", label: "Termostato de ambiente digital AA 2 etapas", price: 115000 },
   { id: "runway-programmable-thermostat", label: "Termostato programable de runway", price: 160000 },
   { id: "air-conditioning-filter", label: "Filtro de aire acondicionado", price: 40000 },
+  { id: "r141", label: "R141", price: 70000 },
   { id: "motor-de-fun", label: "Motor de fun", price: 52000 },
   { id: "motor-forzador", label: "Motor/forzador", price: 53000 },
   { id: "commercial-refrigerator-gasket", label: "Burlete de heladera comercial", price: 19900 },
@@ -472,12 +475,23 @@ function renderMaterialOptions() {
 
 function updateMaterialPriceHint() {
   const material = materialOptions.find((option) => option.id === materialChoice.value);
+  const isR141 = material?.id === "r141";
+  const quantityLabel = document.getElementById("material-quantity-label");
+  if (quantityLabel.firstChild) {
+    quantityLabel.firstChild.textContent = isR141 ? "Litros" : "Cantidad";
+  }
+  materialQuantity.min = isR141 ? "0.1" : "1";
+  materialQuantity.step = isR141 ? "0.1" : "1";
+  materialQuantity.placeholder = isR141 ? "Litros" : "";
+  if (!isR141 && (!Number.isInteger(Number(materialQuantity.value)) || Number(materialQuantity.value) < 1)) {
+    materialQuantity.value = "1";
+  }
   addMaterialButton.disabled = !material;
   document.getElementById("material-price-hint").textContent = !material
     ? ""
     : material.price === null
       ? "Precio pendiente. Podés completarlo en la tabla del presupuesto."
-      : `Precio unitario: ${formatMoney(material.price, "ARS")}`;
+      : `${isR141 ? "Precio por litro" : "Precio unitario"}: ${formatMoney(material.price, "ARS")}`;
 }
 
 function loadEquipmentPrices() {
@@ -843,7 +857,9 @@ function updatePreview() {
       const row = document.createElement("tr");
       const quantityValue = item.optionId === "gas-recharge"
         ? `${new Intl.NumberFormat("es-AR", { maximumFractionDigits: 10 }).format(item.quantity)} kg`
-        : item.quantity || "—";
+        : item.optionId === "r141"
+          ? `${new Intl.NumberFormat("es-AR", { maximumFractionDigits: 10 }).format(item.quantity)} L`
+          : item.quantity || "—";
       [
         item.description || "Concepto",
         quantityValue,
